@@ -1,4 +1,99 @@
 
 
+在“调用 CMake”一节中，我们简要略过了运行 cmake -B build 时背后的具体机制。当我们执行该命令时，实际上是请求 CMake 为我们生成构建文件，但具体生成哪种构建文件呢？CMake 会默认选择当前平台的原生生成器：在 Windows 上通常是 Visual Studio，而在 macOS 和 Linux 上则是 Make。
+
+您可以通过访问 \url{https://cmake.org/cmake/help/latest/manual/cmake-generators.7.html} 或运行 cmake -{}-help 命令来查看所有可用的生成器列表（默认生成器会以星号标记）。如果您不确定当前使用的是哪个生成器，可以打开 build/ 目录下的 CMakeCache.txt 文件并搜索 CMAKE\_GENERATOR 变量，您应该能找到类似如下的一行内容：
+
+\begin{shell}
+CMAKE_GENERATOR:INTERNAL=Unix Makefiles
+\end{shell}
+
+CMAKE\_GENERATOR 这个 CMake 缓存变量（我们将在后续章节更深入地探讨缓存变量的概念）被标记为 INTERNAL，因此我们不应在脚本中依赖它。不过，作为调试辅助手段，检查该变量有时仍然非常有用。
+
 \mySubsubsection{2.4.1}{指定生成器}
+
+如果我们希望对 CMake 使用的生成器进行更精细的控制，可以通过 -G 参数显式指定，格式为 cmake -B build -G ，示例如下：
+
+\begin{shell}
+cmake -B build -G Ninja
+\end{shell}
+
+在这里，我们引用了 Ninja 构建系统生成器（\url{https://ninja-build.org/}），这是一款专为尽可能快地执行构建而设计的构建工具。遗憾的是，如果我们尝试在 macOS 或 Linux 上运行此命令，将会收到错误提示，因为当前尚未安装 Ninja（幸运的是，在 Windows 上，Ninja 已随 Visual Studio 捆绑提供；如果我们使用的是开发者命令提示符或已运行 VsDevCmd.bat，它便已在系统路径中）。
+
+我们可以从 GitHub（\url{https://github.com/ninja-build/ninja/releases}）下载 Ninja。将可执行文件下载到本地后，您可以将其添加到 PATH 环境变量中，或者移动到合适的目录，例如 /usr/local/bin 或 /opt/bin。
+
+\begin{myNotice}{macOS 的安全设置}
+在 macOS 上，由于 Ninja 并非来自已识别的开发者，您可能需要打开“系统设置”，进入“隐私与安全性”页面，手动允许 Ninja 运行。
+\end{myNotice}
+
+此外，通过包管理器安装 Ninja 往往更加便捷，尤其是在 Linux 系统上（例如使用 apt-get install ninja-build）。
+
+\begin{myNotice}{Ninja 的优势}
+Ninja 专为高速构建而设计，因此在后续章节中当我们开始构建大型第三方依赖库时，配置并使用 Ninja 将带来显著收益。默认情况下，Ninja 会充分利用所有系统核心进行并行构建，与其他生成器相比，其构建速度的优势尤为明显。此外，Ninja 对多配置生成器的支持也非常实用。
+\end{myNotice}
+
+值得一提的是，即使我们在底层更换了生成器，依然可以使用 cmake --build build 命令来构建项目，无需记忆任何其他特定于构建系统的命令。这种一致性极具价值，它有效降低了在不同构建系统间切换时的认知负担——这些差异大多已被抽象屏蔽，使我们能够专注于项目本身。
+
+如果您已使用某个生成器生成了构建产物，并希望切换到另一个生成器，则必须删除现有的构建目录并重新开始（例如执行 rm -rf build，或直接运行 cmake -B build -G ）。若您并未切换生成器，有一个值得了解的实用参数是 -{}-fresh（自 CMake 3.24 起引入）：
+
+\begin{shell}
+cmake -B build -G <new-generator> --fresh
+\end{shell}
+
+使用 -{}-fresh 参数会删除现有的 CMakeCache.txt 文件和 CMakeFiles/ 目录，并将它们恢复到首次配置时的初始状态。
+
 \mySubsubsection{2.4.2}{CMake 配置}
+
+既然我们已经了解了如何指定生成器，现在可以讨论本章的最后一个主题：配置（configs，这是一个与生成器本身密不可分的概念）。生成器分为两类：单配置生成器和多配置生成器。实际上，我们之前已经各接触过一种了。Make 属于单配置生成器，我们在未指定任何参数时构建的默认配置为 Debug。而 Visual Studio 则是多配置生成器，这也解释了为什么之前在 Windows 上运行示例时，我们需要在 build/ 文件夹内进一步指定 Debug/ 子文件夹，而不能仅使用 build/ 文件夹（即路径为 buildDebugminimal-cmake.exe，而非 build/minimal-cmake）。
+
+\mySamllsectionNoContent{单配置生成器}
+
+对于单配置生成器，在运行 cmake -B build 时，我们可以传递一个额外的参数来设置名为 CMAKE\_BUILD\_TYPE 的 CMake 变量。这通过 -D 选项来实现，用于定义 CMake 变量并覆盖其默认值（无论该默认值是由 CMake 本身设定的，还是我们在 CMakeLists.txt 文件中指定的）。为了明确指定配置/构建类型，我们可以这样编写：
+
+\begin{shell}
+cmake -B build -DCMAKE_BUILD_TYPE=Debug
+\end{shell}
+
+通常，构建类型至少包含三种：Debug、Release 和 RelWithDebInfo（在 Visual Studio 中还有 MinSizeRel）。这些构建类型本质上控制着底层编译器标志的设置，例如通过宏定义来管理优化、调试和日志记录等功能。在开发代码时，我们通常希望使用 Debug 配置，以便能够在调试器中轻松地单步执行代码。当准备将项目发布给用户时，则使用 Release 配置以获得最佳性能。RelWithDebInfo 则是一个折中方案：与 Release 相比，它可能会禁用部分优化，但性能依然相近；同时还会生成调试符号，从而便于对 Release 构建版本进行调试。
+
+默认设置对于我们的需求来说已经绰绰有余，但在高级场景下，你也可以创建自定义的构建类型（不过说起来容易做起来难，因为你需要熟悉各种平台和编译器所使用的编译标志；但如果确实有此需求，这也是可以实现的）。
+
+需要注意的是，更改 CMAKE\_BUILD\_TYPE 后，构建文件夹中的产物将根据新的构建类型完全重新构建。举例来说，如果你有一个较大的项目，平时一直使用 \verb|-DCMAKE_BUILD_TYPE=Release| 进行构建，此时若运行 \verb|cmake -B build -DCMAKE_BUILD_TYPE=Debug|, 并执行 \verb|cmake --build build|，原有的 Release 文件将被覆盖；反之，若再切换回 Release 配置，所有 Debug 构建文件又会被清除。因此，明智的做法是为不同的配置使用各自独立的构建文件夹，这样可以显著提高在不同配置间切换的效率。例如，我们可以采用如下目录结构：
+
+\begin{shell}
+cmake -B build-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release
+\end{shell}
+
+要构建每种配置，你可以分别使用 \verb|cmake --build build-debug| 或 \verb|cmake --build build-release|。你也可以将不同的配置统一归放在 build 文件夹下（例如 build/debug 或 build/release），但请记住，在使用单配置生成器时，每个子文件夹都是完全独立的，两者之间不会共享任何内容。
+
+接下来，让我们探讨多配置生成器。
+
+\mySamllsectionNoContent{多配置生成器}
+
+对于多配置生成器，CMAKE\_BUILD\_TYPE 变量不再生效，配置类型改为在构建时指定，而非在配置阶段指定。这也避免了前文提到的问题，即不同构建类型的产物可能会相互覆盖。
+
+使用多配置生成器时，配置方式如下：
+
+\begin{shell}
+cmake -B build -G "Visual Studio 17 2022" # Windows
+# The year can be omitted for brevity
+cmake -B build -G "Visual Studio 17" # Windows
+cmake -B build -G Xcode # macOS
+cmake -B build -G "Ninja Multi-Config" # Linux
+\end{shell}
+
+然后，在构建时，你需要传递一个额外的参数 -{}-config 以及相应的配置类型：
+
+\begin{shell}
+cmake --build build --config Debug
+cmake --build build --config Release
+\end{shell}
+
+多配置生成器会在你指定的构建文件夹内自动创建子目录。以 Ninja Multi-Config 为例，它会生成 Debug、Release 和 RelWithDebInfo 子目录（但不包含 MinSizeRel）。
+
+多配置生成器是一个非常值得坚持使用的选择，在后续章节中，我们还会介绍更多推荐使用它们的理由。
+
+至此，我们已经涵盖了日常使用 CMake 时最核心的操作。尽管还有大量其他选项和工具可以进一步简化使用流程并优化项目配置，但仅凭目前所学的内容，已足以应对相当长一段时间内的开发需求了。
+
+
