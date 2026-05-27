@@ -1,3 +1,232 @@
 
+我们将首先对比 ch4/part-2 和 ch4/part-3 之间的变更，以了解将 mc\_gol 转换为共享库所需的具体更新。重点将放在 ch4/part-3/lib/gol/CMakeLists.txt 文件上，但同时我们也需要修改 ch4/part-3/lib/gol/include/minimal-cmake-gol/gol.h 头文件以及 ch4/part-3/app/CMakeLists.txt 文件。
+
+\begin{myNotice}{Visual Studio Code —— 将活动文件与……比较}
+在此简要提醒，你可以使用 Visual Studio Code 中名为“将活动文件与……比较”的功能，来查看各章节部分之间的差异（例如 ch4/part-2/lib/gol/CMakeLists.txt 与 ch4/part-3/lib/gol/CMakeLists.txt）。差异视图能清晰地展示变更内容，让你无需在文件之间来回切换。
+\end{myNotice}
+
+第一个区别是为 mc-gol 新增了一个 option 命令：
+
+\begin{cmake}
+option(MC_GOL_SHARED "Enable shared library (dynamic linking)" OFF)
+\end{cmake}
+
+CMake 的 option 命令允许库的使用者选择将 mc-gol 编译为静态库（STATIC）或共享库（SHARED）（该选项默认为 OFF，以与 CMake 默认构建静态库的行为保持一致）。此外，该选项名称添加了 MC\_GOL 前缀，这有助于提高可读性，并降低在其他项目中发生命名冲突的风险。
+
+在本例中，我们避免使用 BUILD\_SHARED\_LIBS 变量，因为该变量会作用于我们正在构建的所有库（包括 mc-array 和 as-c-math）。我们希望这些库仍按常规方式静态编译，仅允许显式地将 mc-gol 编译为共享库。如果我们仅仅是在构建自己的库并链接已预先构建好的外部依赖项，那么使用 BUILD\_SHARED\_LIBS 是完全合适的；但在使用 FetchContent 组合多个库时，这并不符合我们的需求。
+
+为了支持仅将 mc-gol 构建为共享库（SHARED），我们需要在 add\_library 命令之前添加一些额外的逻辑：
+
+\begin{cmake}
+set(MC_GOL_LIB_TYPE STATIC)
+if(MC_GOL_SHARED)
+  set(MC_GOL_LIB_TYPE SHARED)
+endif()
+\end{cmake}
+
+在此，我们引入了一个新的 CMake 变量 MC\_GOL\_LIB\_TYPE，其默认值为 STATIC。只有当 MC\_GOL\_SHARED 选项开启时，我们才将其设置为 SHARED。随后，我们将此 CMake 变量传递给 add\_library 命令，以决定库的类型：
+
+\begin{cmake}
+add_library(${PROJECT_NAME} ${MC_GOL_LIB_TYPE})
+\end{cmake}
+
+我们暂时先跳过对 target\_include\_directories 的修改，因为它是接下来要讨论内容的一个连带影响。
+
+在这里，我们的重点是实现库的跨平台支持。为了确保共享库在 macOS、Windows 和 Linux 上都能一致地工作，我们需要采取一些额外的措施。
+
+经过上述修改后，如果我们尝试在 Windows 上将 MC\_GOL\_SHARED 设为 ON 来构建并运行项目（即执行 \verb|cmake -B build -DMC_GOL_SHARED=ON|），应用程序将会链接失败。这是因为 Windows 要求显式导出共享库中的符号（在本例中为函数）；否则，这些符号将被隐藏，仅在库内部可用。这与 macOS 和 Linux 不同，在后两者中，所有符号通常默认都是导出的。
+
+为了解决这个问题，我们必须使用特殊的编译器指令，显式标注那些希望提供给其他应用程序使用的函数。而这些指令在 Windows 与 macOS/Linux（即 Visual Studio 与 GCC/Clang）之间是不同的。幸运的是，CMake 提供了一个极为实用的功能 --- generate\_export\_header，它为我们提供了一套跨平台的解决方案。要使用该功能，请在你的 CMakeLists.txt 文件中添加以下内容：
+
+\begin{cmake}
+include(GenerateExportHeader)
+generate_export_header(${PROJECT_NAME} BASE_NAME mc_gol)
+\end{cmake}
+
+首先，我们引入 GenerateExportHeader 模块，该模块提供了 generate\_export\_header 命令；随后我们调用该命令，并传入项目名称和库的基础名称（mc\_gol）。这将在 mc-gol 的构建目录中生成一个名为 mc\_gol\_export.h 的文件。
+
+这让我们简要回顾一下之前跳过的对 target\_include\_directories 的修改。为了确保我们的头文件（gol.h）能够包含 mc\_gol\_export.h，我们需要将该生成文件所在的目录添加到目标的包含路径中。为此，我们将 \verb|${CMAKE_CURRENT_BINARY_DIR}| 加入 target\_include\_directories。
+
+这可以通过两种方式来实现。第一种方式是传入两个生成器表达式，如下所示：
+
+\begin{cmake}
+target_include_directories(
+  ${PROJECT_NAME}
+  PUBLIC $<BUILD_LOCAL_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/>
+    $<BUILD_LOCAL_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/>)
+\end{cmake}
+
+或者，我们可以将生成器表达式用引号括起来，并将第二个目录作为列表（以分号分隔）传入：
+
+\begin{cmake}
+target_include_directories(
+  ${PROJECT_NAME}
+  PUBLIC "$<BUILD_LOCAL_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/
+include/;${CMAKE_CURRENT_BINARY_DIR}>")
+\end{cmake}
+
+如果我们查看 build/mc\_gol\_export.h 文件，会发现有多个宏已为我们自动生成。
+
+其中对我们而言最重要的是 MC\_GOL\_EXPORT。根据当前的设置，在 macOS 或 Linux 上，该宏目前会展开为空（因为所有符号默认都是可见/公开的）；但在 Windows 上构建共享库时，我们会看到生成了如下内容：
+
+\begin{cpp}
+# ifdef mc_gol_EXPORTS
+  /* We are building this library */
+# define MC_GOL_EXPORT __declspec(dllexport)
+# else
+  /* We are using this library */
+# define MC_GOL_EXPORT __declspec(dllimport)
+# endif
+\end{cpp}
+
+编译器指令 \verb|__declspec(dllexport)| 和 \verb|__declspec(dllimport)| 是 Microsoft 特有的。在构建共享库时，使用 \verb|__declspec(dllexport)| 将符号导出到库外部；而在使用该库时，则必须包含 \verb|__declspec(dllimport)| 来标识哪些符号正在被导入。利用 CMake 为我们自动生成这些宏非常方便；无论我们在哪个平台上构建，也无论启用了何种编译器设置，它都能确保生成正确的代码。
+
+如果我们决定再次将 mc-gol 构建为静态库，那么 MC\_GOL\_EXPORT 将展开为空。此外，在构建库的静态版本时，还可以额外定义一个宏，在本例中为 MC\_GOL\_STATIC\_DEFINE。我们可以这样进行定义：
+
+\begin{cmake}
+target_compile_definitions(
+  ${PROJECT_NAME}
+  PUBLIC $<$<NOT:$<BOOL:${MC_GOL_SHARED}>>:MC_GOL_STATIC_DEFINE>)
+\end{cmake}
+
+在这里，我们使用生成器表达式来定义 MC\_GOL\_STATIC\_DEFINE，但仅当未构建共享库时才生效。这确保了在以静态库形式构建时，MC\_GOL\_EXPORT 不会被展开（示例可参见 ch4/part-5/lib/CMakeLists.txt）。如果你复用了已生成的 mc\_gol\_export.h，而其中 MC\_GOL\_EXPORT 的定义并非你所期望的，这种做法就会非常有用。在我们的例子中，这并非严格必要，但作为一个可靠的保障机制保留下来是个好习惯。
+
+如需进一步了解 GenerateExportHeader，可查阅完整文档：\url{https://cmake.org/cmake/help/latest/module/GenerateExportHeader.html}。
+
+在生成了 mc\_gol\_export.h 并更新了 target\_include\_directories 命令之后，剩下的工作就是使用 MC\_GOL\_EXPORT 对符号进行标注（对于 gol.h 而言，即标注我们的函数）。示例如下：
+
+\begin{cpp}
+MC_GOL_EXPORT mc_gol_board_t* mc_gol_create_board(
+  int32_t width, int32_t height); 
+\end{cpp}
+
+在 Windows 上，当构建 mc\_gol 时，该宏会被替换为 \verb|__declspec(dllexport)|；而当它随后作为依赖项被我们的应用程序使用时，MC\_GOL\_EXPORT 则会被替换为 \verb|__declspec(dllimport)|。
+
 \mySubsubsection{4.4.1}{让程序在 Windows 上正常运行}
-\mySubsubsection{4.4.2}{让程序在 macOS 和 Linux 上可随意移动（支持重定位）}
+
+我们快要完成了！最后需要修改的是应用程序的 CMakeLists.txt 文件（ch4/part-3/app/CMakeLists.txt），以确保在 Windows 上能正确运行。
+
+让我们将 MC\_GOL\_SHARED 设置为 ON 来配置并构建项目，如下所示：
+
+\begin{shell}
+cmake -B build -DMC_GOL_SHARED=ON
+cmake --build build 
+\end{shell}
+
+假设默认选择了 Visual Studio 作为生成器（由于它是多配置生成器，除非指定了其他配置，否则可执行文件将位于 Debug/ 文件夹中），我们可以使用以下命令尝试运行应用程序：
+
+\begin{shell}
+./build/Debug/minimal-cmake_game-of-life_console.exe
+\end{shell}
+
+不幸的是，程序在启动时会失败，并出现以下错误：
+
+\begin{shell}
+C:/Path/to/minimal-cmake/ch4/part-3/app/build/Debug/minimal-cmake_
+game-of-life_console.exe: error while loading shared libraries: ?:
+cannot open shared object file: No such file or directory
+\end{shell}
+
+出现此问题的原因是应用程序无法找到并加载 mc-gol.dll。这是因为在 Windows 上，应用程序查找共享库（即动态链接库，DLL）时，会首先在可执行文件所在的同一文件夹中搜索，然后在 PATH 环境变量指定的路径中搜索。由于我们既没有告知可执行文件去何处查找 mc-gol.dll，也没有将该 DLL 移动到可执行文件旁边，因此它无法被找到。
+
+为了解决这个问题，我们可以在终端中更新 PATH 变量：
+
+\begin{shell}
+set PATH=C:\Path\to\minimal-cmake\ch4\part-3\app\build\_deps\minimalcmake-gol-build\Debug;%PATH%
+\end{shell}
+
+然而，这是一个繁琐的手动步骤，并且涉及绝对路径（移植性不佳）。更好的做法是直接将 DLL 复制或移动到与可执行文件相同的文件夹中。
+
+在我们的示例中，有两种方法可以实现这一点。第一种方法是将 mc\_gol 的 RUNTIME\_OUTPUT\_DIRECTORY 更新为当前可执行文件的输出目录。我们可以在应用程序的 CMakeLists.txt 文件中添加以下这一行：
+
+\begin{cmake}
+if(WIN32)
+  set_target_properties(
+    mc-gol PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+           ${CMAKE_CURRENT_BINARY_DIR})
+endif()
+\end{cmake}
+
+由于 mc-gol 是由我们自己构建的，我们可以像处理本地添加的库一样为其设置属性。上述命令可确保 mc-gol.dll 直接输出到 buildDebug 目录，而不是默认的 build\_depsminimal-cmake-gol-buildDebug 目录。此外，该命令还能正确处理单配置和多配置生成器（例如，如果切换到 Ninja 这种单配置生成器，mc-gol.dll 将会被放置在 build 文件夹中）。
+
+顺便提一下，值得注意的是：在 Windows 上，RUNTIME\_OUTPUT\_DIRECTORY 适用于 .dll 文件（以及可执行文件）；而在 macOS 和 Linux 上，对应的属性是 LIBRARY\_OUTPUT\_DIRECTORY，它适用于 .dylib（macOS）和 .so（Linux）共享库文件。这一点可能有些反直觉，但在后续回到 ch4/part4 的内容时将变得非常重要。
+
+将 mc-gol.dll 复制到与可执行文件相同目录的第二种方法是使用 CMake 自定义命令（custom command）。我们将使用的命令如下：
+
+\begin{cmake}
+if(WIN32)
+  add_custom_command(
+    TARGET ${PROJECT_NAME}
+    POST_BUILD
+    COMMAND
+      ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:mc-gol>
+      $<TARGET_FILE_DIR:${PROJECT_NAME}>
+    VERBATIM)
+endif()
+\end{cmake}
+
+这段代码设置了一个自定义命令，使其在构建完成后立即执行（POST\_BUILD）。该命令绑定到我们的应用程序目标上，其作用是将目标文件（\verb|$<TARGET_FILE:mc-gol>|）复制到应用程序目标二进制文件所在的目录（\verb|$<TARGET_FILE_DIR:${PROJECT_NAME}>|）。具体而言，当 mc-gol.dll 构建完成时，它首先会被写入 \verb|build\_deps\minimal-cmake-gol-build\Debug\mc-gol.dll|，随后在我们的应用程序（minimal-cmake\_game-of-life\_console）构建结束后，被复制到\verb|build\Debug| 目录中。
+
+与使用 \verb|set_target_properties(... RUNTIME_OUTPUT_DIRECTORY ...)| 方法相比，这种方法的一个优势在于它同样适用于当前构建树之外的库（例如通过 find\_package 查找到的已安装库，这将在第6章中介绍；以及通过 ExternalProject\_Add 引入的库）。这种一致性是推荐该方法的原因之一；不过，具体选择仍取决于你所构建的应用程序类型。如果你确定该库始终会通过 FetchContent 或 add\_subdirectory 包含在主构建中，那么坚持使用设置 RUNTIME\_OUTPUT\_DIRECTORY 的方式也是一个不错的选择。
+
+\mySubsubsection{4.4.2}{让程序在 macOS 和 Linux 上随意移动（支持重定位）}
+
+我们花了一些时间解决 Windows 上的 DLL 加载问题，但 macOS 和 Linux 同样需要特别处理，才能确保程序在不同路径下可靠运行。在 Windows 上，我们必须将 mc-gol.dll 复制到应用程序文件夹中，否则应用根本无法启动。好消息是，在 macOS 和 Linux 上通常不需要这样做，因为在构建项目时，应用程序会记录共享库的位置，并知道从哪里加载它。
+
+这种方式一直有效，直到我们决定将库移动到其他位置。假设我们想将项目内容打包成压缩文件分享给朋友，或者仅仅是在另一台机器上验证其是否能正常运行。如果直接尝试这样做，你很可能会看到如下错误：
+
+\begin{shell}
+dyld[10168]: Library not loaded: @rpath/libmc-gol.dylib
+Reason: tried: '/path/to/minimal-cmake/ch4/part-3/app/build/_deps/
+minimal-cmake-gol-build/libmc-gol.dylib' (no such file)
+\end{shell}
+
+这是因为在构建时，库的绝对路径已经被硬编码（baked）到了我们的应用程序中。这意味着我们可以随意移动应用程序（minimal-cmake\_game-of-life\_console），但如果移动了 mc-gol.dylib（macOS）或 mc-gol.so（Linux），程序就会崩溃。
+
+幸运的是，有一个简单的解决方法。
+
+我们将通过修改可执行文件的 RPATH（运行时搜索路径）变量来解决这个问题，使其包含 macOS 上的 \verb|@loader_path| 和 Linux 上的 \verb|$ORIGIN|。这实际上是一种引用应用程序在文件系统中任意位置的方法。其效果是，与 Windows 类似，我们的应用程序将在其运行所在的文件夹中查找共享库，因此我们只需将共享库（.dylib/.so）复制到应用程序文件夹即可。这一操作仅在需要分发应用程序时才必须进行，我们可以通过 \verb|set_target_properties(... LIBRARY_OUTPUT_DIRECTORY ...)| 来实现，也可以沿用之前复制 Windows .dll 文件到同一文件夹的方法。
+
+要修改 RPATH 变量，可以使用以下 CMake 命令：
+
+\begin{cmake}
+set_target_properties(
+  ${PROJECT_NAME} PROPERTIES BUILD_RPATH @loader_path) # macOS only
+set_target_properties(
+  ${PROJECT_NAME} PROPERTIES BUILD_RPATH $ORIGIN) # Linux only
+set_target_properties(
+  ${PROJECT_NAME}
+  PROPERTIES
+    BUILD_RPATH
+"$<$<PLATFORM_ID:Linux>:$ORIGIN>$<$<PLATFORM_ID:Darwin>:@loader_
+path>")# Combined
+\end{cmake}
+
+前面的代码分别展示了针对 macOS 和 Linux 的 set\_target\_properties 写法，随后提供了一个跨平台的合并版本，该版本利用生成器表达式（generator expressions）根据当前平台设置正确的 RPATH 值（在这种情况下，Windows 上不会设置任何内容）。
+
+要检查 RPATH 的值，可以在 macOS 上使用 otool 工具，或在 Linux 上使用 readelf 工具（这两个工具分别用于显示各自平台上的目标文件信息）。在 macOS 上执行 otool -l minimal-cmake\_game-of-life\_console 命令，或在 Linux 上执行 readelf -d minimal-cmake\_game-of-life\_console 命令，即可查看相关配置值。
+
+以下是 macOS 上 otool 的输出片段：
+
+\begin{shell}
+Load command 16
+         cmd LC_RPATH
+     cmdsize 32
+        path @loader_path (offset 12)
+\end{shell}
+
+以下是 Linux 上 readelf 的输出：
+
+\begin{shell}
+0x..001 (NEEDED) Shared library: [ld-linux-aarch64.so.1]
+0x..01d (RUNPATH) Library runpath: [$ORIGIN]
+\end{shell}
+
+我们可以看到，\verb|@loader_path| 和 \verb|$ORIGIN| 已按预期正确显示。
+
+如需深入了解 CMake 中的 RPATH 处理机制，请访问：\url{https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling} 。在配置共享库方面还有许多不同的方法，而我们目前仅触及了皮毛。这里我们探讨了一种可行的解决方案，但它并不适用于所有场景。根据你所开发的应用程序类型，这一领域值得持续深入探索。在本书后续讨论库的安装与项目打包时，我们一定会再次回顾这些主题。
+
+
+
+
+
