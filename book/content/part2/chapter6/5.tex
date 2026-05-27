@@ -1,2 +1,175 @@
 
+到目前为止，我们一直在使用 CMake 的一些底层命令来下载、构建并安装 SDL 2 这个新依赖项。理解这套手动操作的流程非常重要，它能让你更深刻地领会 CMake 最实用的功能之一 --- ExternalProject\_Add 的价值所在。
+
+对于刚接触的人来说，使用 ExternalProject\_Add 可能会让人一头雾水。其中最核心的一点是：在你尝试构建使用了该依赖项的项目之前，ExternalProject\_Add 必须作为一个独立的步骤先运行完毕。结合我们刚才讨论的手动安装过程，现在你应该更能理解这背后的逻辑了。本质上，ExternalProject\_Add 就是一层“语法糖”，用来把我们前面梳理的那套流程变得更自动化、更顺畅。虽然确实有一些巧妙的方法能把它和我们的主构建集成得更紧密（比如第8章里会讨论的“超级构建”），但目前，我们还是继续让它保持独立运行。
+
+ch6/part-2/third-party 文件夹展示了如何从最初依赖配置、构建和安装的 Shell 脚本，过渡到完全依靠 CMake 和 ExternalProject\_Add 来管理依赖。这个 third-party 文件夹里新增了一个 CMakeLists.txt 文件，内容如下：
+
+\begin{cmake}
+cmake_minimum_required(VERSION 3.28)
+project(third-party)
+include(ExternalProject)
+ExternalProject_Add(
+  SDL2
+  GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
+  GIT_TAG release-2.30.2
+  GIT_SHALLOW TRUE
+  CMAKE_ARGS -DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>)
+\end{cmake}
+
+首先，代码开头依然是必不可少的 cmake\_minimum\_required 和 project 命令，紧接着是一个 include 命令，用来引入 ExternalProject 模块（这样我们就能使用 ExternalProject\_Add 及其相关的函数了）。
+
+接下来就是 ExternalProject\_Add 命令本身。它的第一个参数是项目名称，在我们的例子中就是 SDL2。然后，我们通过 GIT\_REPOSITORY 指定去哪里获取源代码（这和我们之前用 FetchContent 时的做法一样），并通过 GIT\_TAG 指定一个具体的标签，它对应着我们想要构建的代码版本（这个值和我们之前在 git clone 命令里传给 -{}-branch 参数的值是一样的）。我们还设置了 GIT\_SHALLOW TRUE，这样可以限制需要下载的文件数量（即进行浅克隆）。
+
+最后一个参数 CMAKE\_ARGS，允许我们设置要传递给 CMake 的各项数值，就像我们在命令行里直接运行它一样。在这个例子中，我们传入了和之前自己运行 cmake -B build 时一样的参数：-DCMAKE\_INSTALL\_PREFIX。不过这一次，我们没有沿用之前用过的那个 install 文件夹，而是将安装路径设置成了 。这是 CMake 在 ExternalProject\_Add 的上下文中提供的一个默认变量。像这样的默认变量有好几个，了解它们各自对应的默认值是非常有用的：
+
+\begin{shell}
+TMP_DIR = <prefix>/tmp
+STAMP_DIR = <prefix>/src/<name>-stamp
+DOWNLOAD_DIR = <prefix>/src
+SOURCE_DIR = <prefix>/src/<name>
+BINARY_DIR = <prefix>/src/<name>-build
+INSTALL_DIR = <prefix>
+LOG_DIR = <STAMP_DIR>
+\end{shell}
+
+这里列出的所有路径都是相对于构建（build）文件夹的。在这里，<prefix> 会变成 <Project>-prefix，在我们的例子中就是 SDL-prefix，所以我们会看到如下结果：
+
+\begin{shell}
+.
+\-- build
+    \-- SDL2-prefix
+        |-- bin
+        |-- include
+        |   \-- SDL2
+        |-- lib
+        |   |-- cmake
+        |   \-- pkgconfig
+        |-- share
+        |   |-- aclocal
+        |   \-- licenses
+        |-- src
+        |   |-- SDL2
+        |   |-- SDL2-build
+        |   \-- SDL2-stamp
+        \-- tmp
+\end{shell}
+
+想要了解更多关于 ExternalProject\_Add 文件夹结构的信息，可以访问：\url{https://cmake.org/cmake/help/latest/module/ExternalProject.html#directory-options}。
+
+现在，我们只需要运行 cmake -B build 和 cmake -{}-build build，就能完成依赖项的下载、构建和安装了。为了让我们的应用程序顺利找到这个新安装的库，我们只需更新 ch6/part-2/app 目录下的 CMakePresets.json 文件，通过 CMAKE\_PREFIX\_PATH 让它指向新的安装位置即可：
+
+\begin{json}
+"cacheVariables": {
+  "CMAKE_PREFIX_PATH": "${sourceDir}/../third-party/build/SDL2-prefix"
+}
+\end{json}
+
+通过利用 ExternalProject\_Add，我们不仅降低了之前那种手动方式带来的维护负担，还能让我们的整体构建流程与 CMake 结合得更加紧密。不过，这里还是值得再强调一下：本质上，我们做的事情和之前用手动安装命令时是完全一样的，只是现在的操作变得更简洁、更优雅了而已。
+
 \mySubsubsection{6.5.1}{改进 ExternalProject\_Add 的使用方式}
+
+使用 ExternalProject\_Add 相比本章开头介绍的那种手动流程，绝对是一个巨大的进步，但我们依然还有几个地方可以进一步优化。
+
+首先，我们目前还缺少一种为 ExternalProject\_Add 项目设置构建类型（build type）的方法。遗憾的是，在使用单配置生成器（single-config generators）和多配置生成器时，情况会有些不同。对于单配置生成器来说，我们在配置阶段设置的构建类型（即通过 -DCMAKE\_BUILD\_TYPE= 指定的参数），并不会自动传递给 ExternalProject\_Add 命令。因此在安装该库的时候，我们会看到 CMake 输出中显示了如下内容：
+
+\begin{shell}
+-- Install configuration: ""
+\end{shell}
+
+这表明构建配置并没有被明确设置，所以我们还需要做一点额外的工作来完善对它的兼容。
+
+如果是使用多配置生成器（multi-config generators），由于构建类型是在实际构建阶段才提供的（通过 cmake -{}-build build -{}-config <Config> 命令），我们可以自由选择想要构建和安装的具体配置（而且每种配置都会拥有自己独立的构建文件夹，这也是在条件允许的情况下，我们更推荐使用多配置生成器的另一个原因）。
+
+在 ch6/part-3/third-party/CMakeLists.txt 文件中，我们添加了如下这段代码块：
+
+\begin{cmake}
+get_property(isMultiConfig GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+if(NOT isMultiConfig)
+  if(NOT CMAKE_BUILD_TYPE)
+    # set Debug as default build type if one is not provided (match CMake default behavior)
+    set(CMAKE_BUILD_TYPE
+        Debug
+        CACHE STRING "" FORCE)
+  endif()
+
+  # give different build types their own folder with single config generators
+  set(build_type_dir ${CMAKE_BUILD_TYPE})
+  # pass through build type arg to ExternalProject_Add command
+  set(build_type_arg -DCMAKE_BUILD_TYPE=$<CONFIG>)
+endif()
+\end{cmake}
+
+我们首先会检查当前是否在使用多配置生成器，这可以通过查询 GENERATOR\_IS\_MULTI\_CONFIG 这个属性来实现。如果确认是多配置生成器，那就不需要额外操作了；但如果不是（即单配置生成器），我们会先检查 CMAKE\_BUILD\_TYPE 是否已经设置过，如果没有，就将其默认设为 Debug。接着，我们会创建两个新的 CMake 变量：build\_type\_dir 和 build\_type\_arg（引入这两个新变量的目的是为了让它们在使用多配置生成器时自动为空，不产生任何影响）。这两个变量分别对应传递给 CMake 的构建类型目录和构建类型参数。
+
+从本质上讲，我们其实是在手动重新实现一套类似多配置生成器的机制。所以，如果你有条件直接使用多配置生成器来避开这些麻烦，那肯定会轻松很多。但为了尽可能照顾到更广泛的使用群体，能够优雅地兼容单配置生成器，绝对是一种非常贴心的做法。
+
+定义好这些之后，我们就需要对 ExternalProject\_Add 命令做一些微小的调整，以便利用上这几个新定义的变量：
+
+\begin{cmake}
+ExternalProject_Add(
+  ...
+  BINARY_DIR ${CMAKE_CURRENT_BINARY_DIR}/SDL2-prefix/src/SDL2-build/${build_type_dir}
+  INSTALL_DIR ${CMAKE_CURRENT_SOURCE_DIR}/install
+  CMAKE_ARGS ${build_type_arg} -DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>)
+\end{cmake}
+
+在第一行，我们更新了 BINARY\_DIR，让它指向一个对应当前配置的文件夹（这样一来，即便是单配置生成器，我们也能获得和之前多配置生成器一样的目录布局）。同时，在 CMAKE\_ARGS 中，我们把构建类型（例如 CMAKE\_BUILD\_TYPE=Debug）传了进去，以便在配置阶段使用。
+
+如果我们用单配置生成器来测试一下，可以运行以下命令：
+
+\begin{shell}
+cmake -B build -G Ninja
+cmake --build build
+\end{shell}
+
+我们会在安装输出中看到它被打印出来，而不是像之前那样显示为空字符串了：
+
+\begin{shell}
+-- Install configuration: "Debug"
+\end{shell}
+
+我们可以明确地指定一个不同的配置，比如下面这样：
+
+\begin{shell}
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+\end{shell}
+
+那么，我们在安装输出中就会看到如下内容：
+
+\begin{shell}
+-- Install configuration: "Release"
+\end{shell}
+
+多配置生成器的运作方式与之前完全一致，而且效率稍微高一些，因为它们只需要运行一次配置（configure）步骤；而单配置生成器则必须为每个文件夹单独运行一次配置步骤。此外，我们也更新了安装位置，使其与本章第一个示例（part-1）保持一致，让所有安装的文件都统一进入一个共享的安装文件夹（完整的示例代码可以查看 ch6/part-3/third-party/CMakeLists.txt）。
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

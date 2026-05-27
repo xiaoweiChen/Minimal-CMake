@@ -1,2 +1,259 @@
+
+如果我们想稍微进阶一点，为用户提供更多的灵活性，CMakePresets.json 里还有一些值得了解的字段。
+
+首先是 inherits（继承），它允许一个预设直接继承另一个预设的值。虽然有一小部分键/值是无法被继承的（包括 name、displayName、description 以及 inherits 本身），但几乎所有的其他内容都可以继承。
+
+下一个字段是 hidden（隐藏）；这个字段允许定义一个预设，但在运行 cmake --list-presets 时，该预设不会显示给最终用户。这在定义那些可以被更具体或更定制的预设所继承的基础类型或通用类型时非常方便，这样后者只需要提供少量的自定义字段即可。
+
+举个例子，拿我们的“生命游戏”（Game of Life）项目来说，我们可以像下面这样定义一个 CMake 预设文件：
+
+\begin{json}
+{
+  "version": 8,
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "generator": "Ninja Multi-Config"
+    },
+    {
+      "name": "shared",
+      "inherits": "base",
+      "cacheVariables": {
+        "MC_GOL_SHARED": "ON"
+      }
+    },
+    {
+      "name": "static",
+      "inherits": "base",
+      "cacheVariables": {
+        "MC_GOL_SHARED": "OFF"
+      }
+    }
+  ]
+}
+\end{json}
+
+它以一个名为 base 的配置预设作为开头，并将 hidden 字段设为了 true。在那里，我们基于后续任何预设的名称来定义一个二进制目录：
+
+\begin{shell}
+"binaryDir": "${sourceDir}/build/${presetName}"
+\end{shell}
+
+\{sourceDir\} 和 \{presetName\} 这类名称被称为宏，它们会根据项目上下文展开成有意义的值（比如 \{sourceDir\} 就会展开为项目的根目录）。在这个例子中，我们还指定了首选的生成器："generator": "Ninja Multi-Config"。
+
+通常情况下，不建议在基础预设中指定特定的生成器（尤其是因为并不是所有用户的环境都安装了 Ninja）；更简单的做法是依赖特定平台的默认生成器，然后将具体的生成器覆盖作为后续的选项提供。但在我们的案例中，为了在全书中保持 macOS、Windows 和 Linux 上的一致性，我们选择始终使用 Ninja 多配置生成器。
+
+接下来的两个配置则利用 inherits 实现了继承，无需重复编写代码，就能将 binaryDir 和 generator 的值直接复制过来。我们给每个配置起了一个独特的名字（shared 和 static），并分别将 MC\_GOL\_SHARED 这个 CMake 选项指定为 ON 或 OFF。这样一来，用户就可以通过运行 cmake -{}-preset static 或 cmake -{}-preset shared，来将“生命游戏”控制台应用程序配置为使用库的静态版本或共享版本。
+
+非常贴心的是，这些宏是在当前使用的预设上下文中进行解析的。这意味着在前面的例子中，当 static 或 shared 继承了 base 时，\{presetName\} 变量会相应地被替换为 static 或 shared。这就意味着我们会得到 /build/shared 和 /build/static 这两个构建文件夹，而且它们之间不会互相覆盖。
+
+如果我们运行 cmake -{}-list-presets 命令，将会看到如下内容：
+
+\begin{shell}
+Available configure presets:
+  "shared"
+  "static"
+\end{shell}
+
+如果我们接着分别运行 cmake -{}-preset shared 和 cmake -{}-preset static，就会看到如下的文件夹结构：
+
+\begin{shell}
+.
+\-- build
+    |-- shared
+    \-- static
+\end{shell}
+
+如果想查看上述代码的完整示例，可以看看本书配套代码仓库中的 ch5/part-3/app/CMakePresets.json 文件。
+
 \mySubsubsection{5.5.1}{CMake 预设覆盖}
+
+CMake 预设有一个非常实用的特性，那就是它们能和 CMake 的命令行参数完美配合。
+
+假设在上面的例子中，我们想使用 shared 这个 CMake 预设，但希望换一个不同于 Ninja Multi-Config 的生成器。要做到这一点，我们只需在命令行中传入一个不同的生成器，CMake 就会自动覆盖预设中的原有配置：
+
+\begin{shell}
+cmake --preset shared -G Xcode
+\end{shell}
+
+这段代码会沿用预设中的所有配置值，唯独生成器（generator）除外——在这个例子中，它会优先使用 Xcode。
+
+其实我们可以同时覆盖多个参数，所以下面这种写法可能是一个更好的选择：
+
+\begin{shell}
+cmake --preset shared -G Xcode -B build/xcode-shared
+\end{shell}
+
+这样一来，如果我们以后决定换回 Ninja Multi-Config 生成器，新建的 xcode-shared 构建文件夹就不会与已经定义好的 build/static 和 build/shared 文件夹产生冲突了。（不过需要记住的是，如果在使用下一节要介绍的构建预设（build preset）时，我们需要显式地指定这个文件夹；因此，从长远来看，把 Xcode 添加为一个配置预设可能也不是个坏主意）。另外值得一提的是，Xcode 本身也是一个多配置生成器，所以我们并不需要（也没必要）在配置阶段就指定构建类型。
+
+能够灵活快速地尝试不同选项确实很棒，但我们又回到了之前那个老问题：每次都得在终端里敲一长串命令。幸运的是，CMake 预设中有一个特别实用的功能可以帮我们解决这个问题，那就是 CMake 用户预设。
+
+CMake 用户预设是写在 CMakeUserPresets.json 文件中的（区别于共享的 CMakePresets.json 文件）。CMakePresets.json 会被隐式包含在 CMakeUserPresets.json 之中，所以我们可以像前面那样，直接从那里继承已有的预设。
+
+要添加一个使用我们指定生成器（在这个例子中是 Xcode）的自定义预设，我们只需要在 CMakeUserPresets.json 文件中加入以下内容即可：
+
+\begin{json}
+{
+  "version": 8,
+  "configurePresets": [
+    {
+      "name": "xcode-static",
+      "inherits": "static",
+      "generator": "Xcode"
+    }
+  ]
+}
+\end{json}
+
+然后，我们就可以运行 cmake -{}-preset xcode-static 来通过 CMake 配置我们的项目。而且得益于我们在基础预设（base preset）中指定 binaryDir 的方式，构建文件会自动生成在 build/xcode-static 目录下。
+
+这里需要特别注意的是，虽然 CMakePresets.json 旨在供多位开发者共享并提交到版本控制系统中，但 CMakeUserPresets.json 并非如此。它纯粹是为本地开发准备的，应该被添加到你的 .gitignore 文件（或类似的忽略配置）中，以避免泄露到你的机器之外。（在 Minimal CMake 代码仓库中，CMakeUserPresets.json 已经被添加到了 .gitignore 文件里）。
+
+CMake 预设还有一个非常实用的功能，那就是 condition（条件）字段。这个字段用来判断一个预设是否应该被启用。在上面我们指定 Xcode 的那个例子中，该生成器其实只在 macOS 上有用，所以我们可以更新我们的预设，加入下面这几行代码：
+
+\begin{json}
+...
+"generator": "Xcode",
+"condition": {
+  "type": "equals",
+  "lhs": "${hostSystemName}",
+  "rhs": "Darwin"
+}
+\end{json}
+
+“Darwin”是 CMake 用来标识 macOS 的名称。有关 CMake 如何确定其运行的操作系统的更多信息，请参阅 \url{https://cmake.org/cmake/help/latest/variable/CMAKE_HOST_SYSTEM_NAME.html}。
+
+前面的代码确保了当我们运行 cmake -{}-list-presets 时，除了 macOS 之外的任何平台上都不会显示 xcode-static。如果我们尝试运行 cmake -{}-preset xcode-static，将会收到以下错误消息：
+
+\begin{shell}
+CMake Error: Could not use disabled preset "xcode-static"
+\end{shell}
+
+这种条件检查在常规的 CMakePresets.json 文件中最为实用，它可以确保开发者在运行 cmake -{}-list-presets 时，不会根据他们所使用的平台看到一些不必要的选项。
+
+本书的代码仓库中已经包含了一个示例。你可以通过导航到 ch5/part-3/app 目录并查看 CMakeUserPresets.json.example 文件来找到它。如果想尝试使用这个预设，只需把文件名后面的 .example 后缀去掉并重命名即可。
+
 \mySubsubsection{5.5.2}{其他类型的 CMake 预设}
+
+我们目前所讨论的 CMake 预设，主要都集中在 CMake 配置（即使用 configurePresets）上。配置预设在日常开发中用得最多，而且我们刚才提到的设置其实只是冰山一角。在继续往下讲之前，先了解一下其他几种预设会很有帮助，它们包括构建（build）、测试（test）、打包（package）以及工作流（workflow）预设。
+
+目前我们先只看构建预设和工作流预设，不过等以后我们在应用中引入测试和打包环节时，还会继续回过头来探讨预设的相关内容。
+
+构建预设是通过 buildPresets 字段来指定的。你可以通过运行 cmake -{}-build -{}-list-presets 来查看它们，在某些工具中也能看到（比如我们将在第11章“辅助工具与后续步骤”中介绍的 Visual Studio Code 的 CMake Tools 插件）。虽然构建预设对日常开发的影响没有配置预设那么大，但它们也有自己的用武之地。在我们这个简化的例子中，展示了 buildPresets 可以如何进行配置：
+
+\begin{json}
+"buildPresets": [
+  {
+    "name": "shared",
+    "configurePreset": "shared"
+  },
+  {
+    "name": "static",
+    "configurePreset": "static"
+  }
+]
+\end{json}
+
+通常情况下，构建预设之间能够轻松共享的内容比较少，所以我们暂时先省略隐藏的“基础构建预设”。
+
+每一个构建预设都必须且只能对应一个 configurePreset（配置预设）；因此，我们将每个构建预设都映射到了一个对应的配置预设上，分别用于使用静态版或动态版 Game of Life 库的应用程序。此外，我们还可以添加一个名为 configuration 的字段，它的作用等同于在调用 CMake 时从命令行传入 -{}-config 参数。加上这个字段后，代码看起来会是这样的：
+
+\begin{json}
+{
+  "name": "static-debug",
+  "configurePreset": "static",
+  "configuration": "Debug
+}
+\end{json}
+
+这样做有个问题，那就是我们随后就需要分别创建 shared-debug、shared-release、static-debug、static-release 等一大堆预设。虽然这在以后我们开始编写持续集成（CI）构建脚本时可能会非常必要且实用，但就目前而言，这么做未免有点杀鸡用牛刀了。（值得一提的是，CMake 的维护者 Kitware 目前也正在积极探讨如何避免构建预设出现这种“组合爆炸”的问题）。
+
+要调用一个构建预设，我们需要运行 cmake -{}-build -{}-preset <build-preset-name>（当然，前提是先运行过 cmake -{}-preset <configure-preset-name>），具体示例如下：
+
+\begin{shell}
+cmake --preset shared
+cmake --build --preset shared
+\end{shell}
+
+简单提醒一下，在这种情况下，其实你也可以直接在命令行中通过 -{}-config 来指定构建配置，完全没必要在 CMakePresets.json 文件里把所有配置的变体都写一遍。这对本地开发来说非常方便。
+
+举个例子：
+
+\begin{shell}
+cmake --build --preset shared --config Release
+\end{shell}
+
+我们目前要提到的最后一个实用预设是工作流（workflow）预设。
+
+工作流预设允许你将多个预设串联起来，让它们按顺序依次执行。这样一来，你甚至可以通过一条命令就完成配置、构建、测试以及打包的全流程。其中，配置预设必须排在第一位，随后才能运行其他的预设（目前我们手头只有一个构建预设，不过以后可能会继续扩展）。
+
+工作流预设的基本格式如下：
+
+\begin{json}
+"workflowPresets": [
+  {
+    "name": "static",
+    "steps": [
+      {
+        "type": "configure",
+        "name": "static"
+      },
+      {
+        "type": "build",
+        "name": "static"
+      }
+    ]
+  }
+]
+\end{json}
+
+你可以通过 cmake -{}-workflow -{}-preset  来调用它们。
+
+在我们的例子中，运行的是下面这条命令：
+
+\begin{shell}
+cmake --workflow --preset static
+\end{shell}
+
+然后我们就会看到如下的输出：
+
+\begin{shell}
+Executing workflow step 1 of 2: configure preset "static"
+...
+Executing workflow step 2 of 2: build preset "static"
+...
+\end{shell}
+
+遗憾的是，在使用 -{}-workflow 命令时，我们无法通过 -{}-config 来进行覆盖。这意味着，如果使用的是多配置生成器（multi-config generators），我们就必须创建指定了具体配置的构建预设变体，才能让工作流构建出所有不同的配置版本。
+
+最后，如果想查看所有预设，我们可以在命令行中运行 cmake -{}-list-presets all，一次性显示每一种类型的预设。预设的名称只需要在各自的类型内保持唯一即可，因此我们可以为配置、构建和工作流预设使用相同的名字：
+
+\begin{shell}
+Available configure presets:
+  "shared"
+  "static"
+Available build presets:
+  "shared"
+  "static"
+Available workflow presets:
+  "static"
+  "shared"
+\end{shell}
+
+如果想查看构建预设和工作流预设的实际示例，可以花点时间访问配套的 Minimal CMake 代码仓库中的 ch5/part-4/app/CMakePresets.json 文件。
+
+CMake 预设是一种极佳的工具，它能让你的 CMakeLists.txt 文件保持干净整洁，避免被各种配置细节搞得杂乱无章。不过在使用时需要多加留意，因为随着设置的组合不断增加，预设的数量可能会呈指数级增长（也就是前面提到的“组合爆炸”）。刚开始时，建议先专注于最常用的那些预设；之后可以再逐步扩展，以应对更复杂的配置需求，从而更好地促进团队协作和项目维护。此外，它们与 CMake 相关工具的集成也非常顺畅。在第11章中，我们将会看到 CMake 预设是如何让在 Visual Studio Code 中进行构建和调试变得轻松愉快的。
+
+在本节中，我们学习了如何创建配置预设来避免重复劳动，了解了如何将 CMake 预设与命令行覆盖参数结合使用，并弄清楚了构建预设和工作流预设在其中的作用。其实 CMake 预设的功能远不止于此，等后面讲到测试以及打包环节时，我们会再回过头来深入探讨。接下来，我们将重新认识一下 CMake 的图形用户界面（GUI）。
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,152 @@
+
+在开始研究如何使用已安装的库之前，让我们先使用 CMake 自己动手安装一个。我们将选择一个库，用于我们的“生命游戏”（Game of Life）应用程序，以继续增强其功能。我们将使用的库叫做 Simple Directmedia Layer (SDL)。SDL 是一个跨平台的窗口库，为输入、图形、音频等提供了支持。SDL 2 是最新的稳定版本，不过在撰写本文时，SDL 3 已经可以作为预发布版本进行试用。SDL 2 采用 zlib 许可证分发，允许其在任何类型的软件中免费使用。要了解有关 SDL 的更多信息，可以访问 \url{https://www.libsdl.org/}。
+
+SDL 是一个开源项目，并且方便地托管在 GitHub 上；你可以通过访问 \url{https://github.com/libsdl-org/SDL} 来访问它。从 SDL 的 GitHub 主页开始，我们先通过点击页面右上角的 "Code" 下拉菜单，然后按下 "Copy URL to clipboard" 图标来复制其 .git URL。复制完 URL 后，请进入 ch6/part-1/third-party 目录（顺便提醒一下，Minimal CMake 的配套示例可以通过访问 \url{https://github.com/PacktPublishing/Minimal-CMake} 找到）。
+
+运行以下命令，将仓库克隆到 third-party/sdl 中（如果你愿意，也可以使用其中的 clone.sh 或 .bat 脚本，以及一些包含配置和构建库所需命令的其他便捷脚本）：
+
+\begin{shell}
+git clone https://github.com/libsdl-org/SDL.git sdl
+\end{shell}
+
+我们新建了一个 third-party 文件夹，并将其作为 app 和 lib 的同级目录，用来存放外部依赖项。这样做是为了让当前章节内的代码在逻辑上保持分组清晰，但在实际项目中，如果更方便的话，也可以将其移到顶层文件夹中。为了避免 SDL 仓库嵌套在 Minimal CMake 仓库内部而引发问题，我们在 third-party 文件夹自己的 .gitignore 文件中添加了 sdl。当然，我们也可以使用 Git 子模块（submodules），并运行 git submodule init 和 git submodule update，但这里的主要目的是展示手动安装库的每一个步骤。如果你觉得在自己的项目中使用 Git 子模块能简化配置，尽管去用就好。
+
+克隆好 SDL 仓库后，在开始构建之前，我们需要确保使用的是正确的 SDL 版本。SDL 的默认分支（main）现在已经是 SDL 3 了，但由于它仍处于预发布阶段且正在积极开发中，我们的“生命游戏”项目将使用 SDL 2。在撰写本文时，最新的稳定版本是 2.30.2。
+
+请将目录切换到 sdl 文件夹，并检出（check out）最新的稳定版本（如果你使用了 clone.sh 或 .bat 脚本，那么你已经处于正确的分支上了）：
+
+\begin{shell}
+cd sdl
+git checkout release-2.30.2
+\end{shell}
+
+要查找最新的发布版本，请前往 SDL 的 GitHub 仓库页面，点击屏幕中左侧的“Tags”（标签），然后找到最新的 release-2.XX.X 那一行（你可以直接使用 release-2.30.2，这也是配套示例经过测试的版本）。选定正确的版本后，请返回到上一级的 third-party 目录（执行 cd ..）。
+
+\begin{myNotice}{仅克隆所需内容}
+为了省去克隆整个仓库并随后检出特定标签的步骤，我们可以直接使用以下命令：
+git clone https://github.com/libsdl-org/SDL.git -{}-branch release-2.30.2 -{}-depth 1 sdl
+
+该命令将只克隆我们需要的分支，并进行浅层复制，省略了除最近一次 Git 提交外的所有历史记录。这可以将仓库的大小从大约 187 MB 减少到 91 MB，节省了约 50\% 的空间。clone.sh 或 .bat 脚本也采用了这种方法，可以替代上述的手动步骤。
+\end{myNotice}
+
+为了让构建文件夹位于 SDL 源码树之外，我们从 third-party 目录运行 CMake，并将源码目录和构建目录的路径传递给 CMake（这两个目录分别叫作 sdl 和 build-sdl）：
+
+\begin{shell}
+cmake -S sdl -B build-sdl -G "Ninja Multi-Config"
+\end{shell}
+
+执行该命令将为 SDL 配置并生成构建文件，这与我们在前面章节中的示例操作类似。CMake 会输出大量来自 SDL 的诊断信息，以显示它正在为哪个架构进行构建、能够找到哪些编译器特性，以及可以访问哪些标准库函数。这些信息有助于我们理解 SDL 将使用哪些功能，并且如果出现任何问题，也能帮助我们进行诊断。
+
+运行命令后，你应该会在输出的最后看到类似如下的内容：
+
+\begin{shell}
+...
+-- Configuring done (20.7s)
+-- Generating done (0.1s)
+-- Build files have been written to: path/to/minimal-cmake/ch6/part-1/third-party/build-sdl
+\end{shell}
+
+在开始构建之前，我们在初次配置时遗漏了一个重要的参数。在本章开头我们提到过，如果没有指定覆盖路径，CMake 默认会将文件安装到一个系统位置。这有时确实是你想要的效果，但它有一个很大的缺点：这样做会导致你的项目构建不再是自包含的。你正在向项目范围之外的地方写入文件，这可能会对你系统上的其他应用程序造成无意的更改。
+
+解决这个问题的一个方案是，为项目采用某种形式的容器化或虚拟化（例如，专门为 Minimal CMake 创建一个虚拟机，并将所有必需的依赖项安装在默认的系统位置）。这种方法虽然能保持环境的隔离性，但需要花费更多的时间和精力去设置。幸运的是，我们还有一个替代方案。
+
+在配置 SDL 时，我们可以传入另一个命令行参数，叫做 CMAKE\_INSTALL\_PREFIX：
+
+\begin{shell}
+cmake -S sdl -B build-sdl -G "Ninja Multi-Config" -DCMAKE_INSTALL_PREFIX=install
+\end{shell}
+
+这样一来，当我们安装库时，CMake 就知道要把文件复制到我们运行 CMake 的当前目录下的一个名为 install 的新文件夹中（这会让 install 文件夹与 sdl 和 build-sdl 出现在同一个目录下）：
+
+\begin{shell}
+\-- third-party
+    |-- build-sdl
+    |-- install
+    \-- sdl
+\end{shell}
+
+这种方法的主要优势在于，我们将所有内容都保持在项目内部的自包含状态。我们在 Minimal CMake 的范围内所做的任何操作，都不会对整个系统产生任何影响。例如，我们不会无意中安装一个覆盖了机器上已有系统版本的库。一个缺点是，我们在构建其他应用程序时复用此库的能力可能会稍有降低，但通过这种方式安装 SDL，我们已将其与主应用程序分离开来。如果我们决定销毁并重新创建应用程序的构建文件夹，也不需要重新构建它。它是一个独立于 Minimal CMake 的实体，这正是安装 SDL 2 而不是像前几章那样将其作为其他库和 FetchContent 包含在我们的构建中的优势之一。
+
+另外需要注意的是，我们创建了一个名为 install 的通用文件夹，而不是名为 install-sdl 的文件夹。这是因为将多个库安装在同一位置是完全可以的，而且通常也是首选做法。这使得在告诉 CMake 去哪里查找库时，依赖多个库的过程变得简单得多。要了解有关 CMAKE\_INSTALL\_PREFIX 的更多信息，请参阅 CMake 官方文档。
+
+请确保运行前面的 CMake 配置命令，包含 -DCMAKE\_INSTALL\_PREFIX=install（第二次运行会快得多）。通过使用 CMake GUI 或在文本编辑器中打开 build-sdl/CMakeCache.txt 并搜索 CMAKE\_INSTALL\_PREFIX 来检查 CMake CMAKE\_INSTALL\_PREFIX 缓存变量是否已设置为您预期的值，这也很有必要。
+
+现在，我们能够构建 SDL 2 并将其安装到我们的 install 文件夹中。执行此操作有两种方式。第一种是在构建时向 CMake 提供 install 目标，让它构建然后立即安装库：
+
+\begin{shell}
+cmake --build build-sdl --target install
+\end{shell}
+
+通过在构建命令后指定 -{}-target install，我们是在告诉 CMake 我们想要构建 install 目标，而这个目标是依赖于库的构建的。因此，必须先构建好库，然后才能进行安装。它的依赖关系图看起来是这样的：
+
+\begin{shell}
+install -- depends --> SDL2
+\end{shell}
+
+我们也可以使用独立的 CMake install 命令来安装库：
+
+\begin{shell}
+cmake --install build-sdl
+\end{shell}
+
+要想让这个命令生效，你首先得把库构建好。如果仅仅配置完就运行它，会报下面的错误：
+
+\begin{shell}
+CMake Error at build-sdl/cmake_install.cmake:50 (file):
+  file INSTALL cannot find
+  "/path/to/minimal-cmake/ch6/part-1/third-party/build-sdl/Release/
+libSDL2-2.0.0.dylib":
+  No such file or directory.
+\end{shell}
+
+请注意，--install 命令默认会查找 Release（发布）配置，而不是 Debug（调试）配置。为了让安装命令按预期执行，你需要先构建库的 Release 版本，然后再运行安装命令：
+
+\begin{shell}
+cmake --build build-sdl --config Release
+cmake --install build-sdl
+\end{shell}
+
+如果你构建的是 Debug 或 RelWithDebInfo 版本的库，也可以向 -{}-install 命令传递 -{}-config 参数来安装对应的版本：
+
+\begin{shell}
+cmake --install build-sdl --config Debug
+\end{shell}
+
+通常情况下，为了获得最佳性能，你都会希望构建并安装库的 Release（发布）版本。除非你需要调试应用程序与库交互时出现的疑难杂症，否则一般没必要安装 Debug（调试）版本。在 Windows 上，如果库和应用程序使用的 Debug 与 Release 运行时库不匹配，可能会因为符号冲突而导致链接错误。一个简单的解决办法就是确保库和应用程序都使用相同的配置进行构建。
+
+此外，CMake 的 -{}-install 命令还提供了一个 -{}-prefix 选项，用来设置或覆盖安装目录。如果你忘记提供 CMAKE\_INSTALL\_PREFIX，或者想在不重新配置的情况下将库安装到其他位置，这个选项就会非常实用：
+
+\begin{shell}
+cmake --install build-sdl --prefix /path/to/install/folder
+\end{shell}
+
+在介绍安装库的不同配置时，最后还要提一下 CMake 的 CMAKE\_DEBUG\_POSTFIX 变量的使用。
+
+将库的 Debug（调试）版本和 Release（发布）版本安装到同一个文件夹中通常非常方便（就像我们在 install 目录中所做的那样）。但是，如果我们先构建并安装了 Debug 版本的库，接着又构建并安装了 Release 版本，那么 Debug 版的库文件就会被直接覆盖掉。
+
+为了避免这种情况，CMake 可以给 Debug 版本的库文件名自动加上一个后缀（按照惯例，通常是一个小写的 d）。这样一来，在 install 文件夹中，我们就能看到两者共存了（在 Windows 系统上，.dll 动态链接库文件会放在 bin 文件夹里，而其他文件则会放在 lib 文件夹中）：
+
+\begin{shell}
+# macOS
+libSDL2-2.0.dylib, libSDL2-2.0d.dylib, libSDL2.a, libSDL2d.a
+# Windows
+SDL2.dll, SDL2d.dll, SDL2.lib, SDL2d.lib
+# Linux
+libSDL2-2.0.so, libSDL2-2.0d.so, libSDL2.a, libSDL2d.a
+\end{shell}
+
+在搭建开发环境时，我们就可以同时构建这两种配置（Debug 和 Release），并根据应用程序当前的构建配置，灵活地让它链接到对应的 Debug 或 Release 版本的库。
+
+总结一下，为了高效地克隆、构建并安装 SDL 2，你可以从 ch6/part-1/third-party 文件夹中依次运行以下命令：
+
+\begin{shell}
+git clone https://github.com/libsdl-org/SDL.git --branch release-2.30.2 --single-branch sdl --depth 1
+cmake -S sdl -B build-sdl -G "Ninja Multi-Config" -DCMAKE_INSTALL_PREFIX=install
+cmake --build build-sdl --config Release
+cmake --install build-sdl --config Release
+\end{shell}
+
+在 ch6/part-1/third-party 目录下已经添加了几个辅助脚本，用来自动化完成上述流程。你可以直接运行 everything.sh（Windows 下为 bat 文件）来执行前面的所有步骤（Debug 配置也会被构建并安装）。
+
+既然 SDL 2 已经安装到了一个已知的文件夹中，我们现在就可以查看 ch6/part-1/app 里的 CMakeLists.txt 文件，看看为了使用这个新依赖需要做哪些改动。下一节我们将一步步讲解这些改动的具体内容。
+
