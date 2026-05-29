@@ -1,6 +1,187 @@
 
+在本书开篇，我们推荐首选 Visual Studio Code 作为编辑器，以确保你在 Windows、macOS 或 Linux 上进行开发时都能获得一致的体验。这完全是可选的，但在使用 CMake 搭配 Visual Studio Code 时，确实有很多值得称道的地方。
+
+在本节中，我们将探讨如何最佳地使用本书中的示例，并展示如何完全在 Visual Studio Code 内部来配置、构建和调试我们的项目。
+
+如果你按照第1章中 Visual Studio Code 设置部分的步骤操作，你应该已经通过 C/C++ 扩展包安装了 CMake Tools（CMake 工具）。
 
 \mySubsubsection{11.2.1}{浏览 Minimal CMake 的源代码}
+
+为了能顺畅地浏览 Minimal CMake 的源代码，建议从仓库的根目录打开 Visual Studio Code 项目。你可以通过克隆该仓库，然后直接从该目录启动 Visual Studio Code 来实现：
+
+\begin{shell}
+cd <your-dev-folder>
+git clone https://github.com/PacktPublishing/Minimal-CMake.git mc
+code mc
+\end{shell}
+
+你也可以切换到 mc 目录（cd mc），然后运行 code . 从该位置打开 Visual Studio Code。这种方式非常适合浏览示例以及对比各部分之间的差异和更新，但遗憾的是，它并不适合构建和运行单个示例。若想更真实地体验在 Visual Studio Code 中使用 CMake Tools 来配置、构建和调试示例，建议为每个包含根级 CMakeLists.txt 文件的目录分别打开一个新的 Visual Studio Code 实例。例如，对于后面的一些示例，你可以在终端中切换到 ch10/part-5/app 目录，然后在该文件夹下输入 code .（或者如果你位于代码仓库根目录，也可以直接输入 code ch10/part-5/app）；这正是日常开发 CMake 项目的标准做法。配套源代码由多个随时间演进的嵌套项目组成；每个 ch/part- 目录下的 README.md 文件中都列出了需要打开的根目录以供参考。
+
+除了上述工作流外，Visual Studio Code 还支持多根工作区（详见 \url{https://code.visualstudio.com/docs/editor/multi-root-workspaces}）。要启用多根工作区，你可以通过命令面板中的“工作区: 将文件夹添加到工作区...”选项，或者点击文件菜单并选择“将文件夹添加到工作区...”。
+
+\myGraphic{0.8}{content/part3/chapter11/images/1.png}{图 11.1：“将文件夹添加到工作区...”选项}
+
+随后，你可以选择一个包含 CMakeLists.txt 文件的文件夹作为运行示例的根目录（在本书后面的示例中，通常是 app 文件夹）。以下是在 Visual Studio Code 资源管理器中展示的工作区视图示例：
+
+\myGraphic{0.8}{content/part3/chapter11/images/2.png}{图 11.2：资源管理器中的多工作区视图}
+
+你可以保存工作区并记录其中包含的文件夹。如果选择这样做，系统将创建一个与工作区同名、扩展名为 .code-workspace 的新文件。此外，你还可以为文件夹设置显示名称；当层级结构中不同位置的多个文件夹同名时（例如在前面的示例中，若未重命名，底部两个子文件夹都会显示为 app），这一功能有助于区分它们。
+
+以下是上述工作区对应的 .code-workspace 文件内容：
+
+\begin{json}
+{
+  "folders": [
+    {
+      "name": "minimal-cmake",
+      "path": "."
+    },
+    {
+      "name": "ch8_part-2_app",
+      "path": "ch8/part-2/app"
+    },
+    {
+      "name": "ch11_part-3_app",
+      "path": "ch11/part-3/app"
+    }
+  ],
+  "settings": {}
+}
+\end{json}
+
+Visual Studio Code 的 CMake Tools 扩展同样支持多根工作区，并允许在构建时通过侧边栏中 CMake Tools 扩展的“项目大纲”（PROJECT OUTLINE）面板切换工作区（只需点击齿轮图标即可设置当前活动工作区）。对于将多个项目集中管理在同一代码仓库中的场景，多根工作区尤为便捷。
+
 \mySubsubsection{11.2.2}{配置、构建与调试}
+
+在 Visual Studio Code 中，假设你已经打开了某个特定文件夹的项目视图，例如：
+
+\begin{shell}
+cd ch2/part-1
+code .
+\end{shell}
+
+按下 F1 键将打开命令面板。在其中输入 CMake，即可显示 Visual Studio Code CMake Tools 扩展提供的所有 CMake 命令。在此处，你可以搜索诸如 configure（配置）和 build（构建）等命令：
+
+\myGraphic{0.8}{content/part3/chapter11/images/3.1.png}{}
+\myGraphic{0.8}{content/part3/chapter11/images/3.2.png}{图 11.3：CMake Tools 的配置与构建命令}
+
+此外，Visual Studio Code 侧边栏中还提供了一个非常便捷的 CMake Tools 面板，其中包含一系列选项，让你无需离开 VS Code 即可完成项目的配置、构建、测试、调试以及应用程序的启动：
+
+\myGraphic{0.8}{content/part3/chapter11/images/4.png}{图 11.4：Visual Studio Code CMake Tools 面板}
+
+将鼠标悬停在每一行上时，右侧会显示一个图标，点击该图标即可执行对应的操作。这比在 Visual Studio Code 的 launch.json 文件中手动配置特定任务要简便得多——而对于不使用 CMake 的 C/C++ 应用程序来说，这种手动配置通常是必需的。
+
+macOS 用户在使用调试（Debug）选项时可能会遇到问题，Visual Studio Code 可能会报错提示找不到 lldb-mi。解决方法是在你的工作区或用户 settings.json 文件中指定 miDebuggerPath。以下是一个示例路径；具体位置在你的环境中可能略有不同：
+
+\begin{json}
+"cmake.debugConfig": {
+  "miDebuggerPath": "/Users/<username>/.vscode/extensions/ms-vscode.cpptools-1.21.6-darwin-arm64/debugAdapters
+/lldb-mi/bin/lldb-mi"
+}
+\end{json}
+
+要打开 settings.json 文件，只需按下 F1 键调出命令面板，然后搜索“settings”，并根据你希望设置选项的范围（全局系统级或仅当前工作区），选择“Preferences: Open User Settings (JSON)”或“Preferences: Open Workspace Settings (JSON)”。
+
+如果由于某些原因 CMake 的调试选项无法正常工作，你仍然可以创建 launch.json 文件，并手动指定可执行文件的位置和工作目录。具体操作是：在 Visual Studio Code 中进入“运行和调试”（RUN AND DEBUG）面板，然后点击“创建 launch.json 文件”（create a launch.json file）。
+
+\myGraphic{0.8}{content/part3/chapter11/images/5.png}{图 11.5：Visual Studio Code 运行和调试面板}
+
+此时，系统会直接打开 launch.json 文件，或者弹出命令面板供你选择调试器。具体表现因你所使用的平台而异。如果你已先通过 CMake 完成配置与构建，列表中便会显示 C++ 调试器选项（若不存在构建文件夹，则仅显示默认选项）。
+
+初始生成的 launch.json 文件内容大致如下：
+
+\begin{json}
+{
+  // Use IntelliSense to learn about possible attributes.
+  // Hover to view descriptions of existing attributes.
+  // For more information, visit: https://go.microsoft.com/
+  fwlink/?linkid=830387
+  "version": "0.2.0",
+  "configurations": []
+}
+\end{json}
+
+屏幕右下角有一个名为“添加配置...”的按钮；点击该按钮将显示一系列调试选项列表。请根据你的操作系统平台选择最合适的选项，例如：
+
+\begin{itemize}
+\item
+macOS: \{\} C/C++: (lldb) 启动
+
+\item
+Windows: \{\} C/C++: (Windows) 启动
+
+\item
+Linux: \{\} C/C++: (gdb) 启动
+\end{itemize}
+
+随后，需要对生成的配置进行两处微调：将 "program" 设置为可执行文件的路径，并将 "cwd" 设置为你希望应用程序运行时所在的工作目录（在大多数情况下，该值与 \verb|${workspaceFolder}| 相同）。
+
+以下是一个 macOS 平台的配置示例：
+
+\begin{json}
+{
+  "name": "(lldb) Launch",
+  "type": "cppdbg",
+  "request": "launch",
+  "program": "${workspaceFolder}/build/Debug/minimal-cmake_game-oflife",
+  "args": [],
+  "stopAtEntry": false,
+  "cwd": "${workspaceFolder}",
+  "environment": [],
+  "externalConsole": false,
+  "MIMode": "lldb"
+}
+\end{json}
+
+完成上述修改后，按下 F5 键或点击“运行和调试”侧边栏面板中的“启动调试”播放图标，即可启动应用程序，此时你便能设置断点并单步调试代码。接下来，我们将介绍 CMake 预设如何与 Visual Studio Code 集成。
+
 \mySubsubsection{11.2.3}{Visual Studio Code 与 CMake 预设}
+
+Visual Studio Code 处理配置和构建阶段的方式与命令行原生 CMake 类似（它会自动推测生成器，并为构建文件夹等选项设定合理的默认值，默认路径为 \verb|${workspaceFolder}/build|）。
+
+更令人欣喜的是，对于使用了 CMake 预设的项目，Visual Studio Code 的支持更为出色。如果项目根目录下存在 CMakePresets.json 文件，当你在 Visual Studio Code 的 CMake Tools 扩展中点击配置按钮时，命令面板会首先提示你选择一个预设。你还可以选择创建一个全新的预设。选定预设后，系统将应用该预设中定义的所有设置来配置项目。相关输出信息将显示在输出窗口中，该窗口通常位于 Visual Studio Code 窗口的底部：
+
+\myGraphic{0.8}{content/part3/chapter11/images/6.png}{图 11.6：Visual Studio Code 中的 CMake — 配置输出}
+
+点击构建图标（位于 CMake Tools 扩展中“Build”标题旁），即可为我们构建应用程序；而点击播放图标（将鼠标悬停在 CMake Tools 扩展中的“Debug”或“Launch”标题上时显示），则会启动应用程序。调试功能尤为实用，因为它允许你在 Visual Studio Code 中设置断点，并利用“变量”和“监视”窗口查看程序中变量的实时状态。
+
+值得注意的是，CMake Tools 中的测试选项要求我们在 CMakeLists.txt 文件中添加 enable\_testing() 命令（放在 include(CTest) 之后即可）。虽然直接在命令行使用 ctest 无需此命令也能正常运行，但为了确保与 Visual Studio Code 完美集成，这一步是必不可少的。
+
+遗憾的是，在打包方面，CMake Tools 无法识别我们用于隐藏其他平台打包配置的 "condition" 属性。这意味着在 CMake Tools 中将看不到这些打包预设。要恢复它们，只需从 CMakePresets.json 文件的打包预设中移除相应的 "condition" 代码块即可。
+
+例如，你需要从 Windows 打包预设中删除以下内容：
+
+\begin{json}
+"condition": {
+  "type": "equals",
+  "lhs": "${hostSystemName}",
+  "rhs": "Windows"
+},
+\end{json}
+
+移除这些内容后，打包预设便会如预期般正常显示：
+
+\myGraphic{0.8}{content/part3/chapter11/images/7.png}{图 11.7：CMake Tools 中列出的打包预设}
+
+点击铅笔图标，即可从可用的预设中进行选择：
+
+\myGraphic{0.8}{content/part3/chapter11/images/8.png}{图 11.8：从命令面板中选择打包预设}
+
+这只是一个小小的不便，希望能在 CMake Tools 的未来版本中得到修复。如需查看经过微调以完全兼容 CMake Tools 的项目示例，请参阅 ch11/part-1/app。
+
 \mySubsubsection{11.2.4}{调试 CMakeLists.txt 文件}
+
+另一个值得简要提及的优秀功能是对 CMakeLists.txt 文件的调试支持。大多数情况下，你的 CMakeLists.txt 文件应该足够简单和声明式，无需进行调试，但毫无疑问，在某些场景下，逐步执行代码以观察其运行过程会非常有帮助。在包含 CMakeLists.txt 文件的目录中打开 Visual Studio Code 后，打开命令面板（macOS 上按 F1 或 Cmd + Shift + P，Windows/Linux 上按 Ctrl + Shift + P），搜索“CMake Debugger”；这将显示“CMake: Configure with CMake Debugger”选项。在此之前，如果你设置了一些断点（添加断点的方法是点击 Visual Studio Code 文本编辑器左侧边距，即行号的左边或侧边栏的右边），程序执行将在该处暂停，随后你可以利用“变量”和“监视”窗口来更好地理解脚本在处理过程中的状态。
+
+图 11.9 展示了预期效果的示例。图中，我们在一个 if(APPLE) 检查内的断点处暂停了执行。我们可以看到已添加的几个监视变量的值，而“局部变量”部分则包含了所有相关的缓存变量、局部变量、目录和目标。
+
+\myGraphic{0.8}{content/part3/chapter11/images/9.png}{图 11.9：Visual Studio Code CMake 调试器}
+
+需要注意的是，对于超级构建（super builds），调试主 CMakeLists.txt 文件的效果并不理想，因为对 ExternalProject\_Add 命令的调用不会直接处理我们的文件。要解决此问题，只需创建一个常规模构（使用常规的 CMake 预设，例如 multininja），然后使用该构建进行调试即可。
+
+如需了解更多关于 CMake Tools 的信息，请访问 \url{https://github.com/microsoft/vscode-cmake-tools} 并查阅相关文档。此外，你还可以访问 \url{https://code.visualstudio.com/docs/cpp/cmake-linux} ，从另一个角度了解如何配置 CMake 和 Visual Studio Code.
+
+
+
+
+

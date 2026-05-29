@@ -1,0 +1,80 @@
+
+在我们将任何 CPack 命令添加到 CMakeLists.txt 文件之前，还有一个我们迄今为止一带而过的关键话题需要探讨，那就是如何确保加载的资源文件能够相对于可执行文件被正确找到。
+
+在本书中，我们几乎一直都是从终端启动应用程序的，但必须非常小心选择具体的启动位置。如果从 app 文件夹启动应用（例如运行 ./build/multi-ninja/Release/minimalcmake\_game-of-life\_window）是可以正常工作的；将目录切换到 install/bin 文件夹并从那里启动应用也同样可行（这是因为我们确保了着色器文件会被复制到安装文件夹中正确的相对位置）。问题在于，如果我们尝试从其他文件夹（比如我们的主目录）来启动这个应用程序，着色器文件就会无法加载。
+
+此时，你会看到这样的错误提示：
+
+\begin{shell}
+Shaders not found. Have you built them using compile-shader-<platform>.sh/bat script?
+\end{shell}
+
+你很可能已经编译好了着色器文件（尤其是在第8章中，我们添加了自定义命令来自动帮我们完成这项工作之后）；问题在于，当我们从主目录运行程序时，应用程序会在 \verb|~/shaders/build| 路径下寻找着色器，而不是在 path/to/app/install/bin/shaders/build。这种情况在 macOS 和 Linux 上比在 Windows 上要稍微复杂一些。当在 Windows 上通过图形用户界面（GUI）启动应用程序时，工作目录默认会设定为包含可执行文件的文件夹；但在 macOS 和 Linux 上，它通常会默认为用户的主目录（\verb|~|/ 或 \$HOME）。
+
+为了解决这个问题，我们需要更新我们的应用程序，让它相对于可执行文件的位置来加载资源文件，而不是基于当前的工作目录。为了实现这一点，我们需要在运行时获取当前应用程序所在的目录。有几种方法可以做到这一点，具体取决于你所使用的平台（例如 macOS 上有 \_NSGetExecutablePath，Linux 上有 readlink，Windows 上有 GetModuleFileName，以及其他替代方案）。幸运的是，因为我们正在使用 SDL 2，我们可以直接利用一个名为 SDL\_GetBasePath 的实用函数（更多信息请见 \url{https://wiki.libsdl.org/SDL2/SDL_GetBasePath}），它能帮我们处理所有这些跨平台的情况（包括 macOS 特有的 Bundle 结构差异）。
+
+接下来，我们将对 CMakeLists.txt 文件和 main.cpp 文件做一些微小的改动来支持这一功能。首先从 ch10/part-1/app 目录下的 CMakeLists.txt 文件开始，我们要将着色器从其原始位置复制到我们的构建文件夹中，以确保从那里启动可执行文件时能够如预期般正常工作。为了让结构更清晰，我们将不再保留 shader/build 这个子文件夹，而是直接把编译好的 bin 文件安装到与应用程序相邻的一个名为 shader 的文件夹中（稍后我们会相应地更新 main.cpp 文件）。
+
+完成之后，文件夹的结构将会如下所示：
+
+\begin{shell}
+|-- minimal-cmake_game-of-life_window
+\-- shader
+    |-- fs_vertcol.bin
+    \-- vs_vertcol.bin
+\end{shell}
+
+为了实现这一点，我们需要更新用来将共享库文件（.dylib/.so/.dll）复制到构建文件夹的 add\_custom\_command 调用，在其中加入一个复制着色器文件的步骤。具体如下所示（这里省略了现有的文件复制命令）：
+
+\begin{cmake}
+add_custom_command(
+  TARGET ${PROJECT_NAME}
+  POST_BUILD
+  ...
+  COMMAND
+    ${CMAKE_COMMAND} -E copy_directory
+      ${CMAKE_SOURCE_DIR}/shader/build
+    $<TARGET_FILE_DIR:${PROJECT_NAME}>/shader
+  VERBATIM)
+\end{cmake}
+
+我们将使用 copy\_directory 命令将 shader/build 文件夹的内容复制到目标位置下的一个名为 shader 的子文件夹中。需要注意的一个边界情况是，用于复制着色器的自定义命令并没有明确依赖于之前编译着色器的自定义命令。这意味着如果编译着色器失败，该命令仍然会运行但不会产生任何效果（或也会失败）。正如在第8章中所讨论的，我们也可以对两者都使用 add\_custom\_command 的 OUTPUT 变体，并利用 DEPENDS 参数来确保第二个 add\_custom\_command 只有在第一个成功后才会运行。但由于 TARGET 版本更简单，我们将在余下的示例中继续使用它，不过在某些情况下 OUTPUT 版本会非常有用（详情请参阅 \url{https://cmake.org/cmake/help/latest/command/add_custom_command.html}）。
+
+为了与安装布局保持一致，我们还需要对我们之前创建的、用于将着色器复制到安装目录树的 install 命令进行微调。我们不再复制整个 shader/build 文件夹，而是只想将其中的内容复制到一个名为 shader 的新文件夹中。我们可以使用以下命令来实现这一点：
+
+\begin{cmake}
+install(
+  DIRECTORY ${CMAKE_SOURCE_DIR}/shader/build/
+  DESTINATION ${CMAKE_INSTALL_BINDIR}/shader
+  FILES_MATCHING
+  PATTERN "*.bin")
+\end{cmake}
+
+为了确保我们只复制 bin 文件，我们将使用 install DIRECTORY 选项中的 FILES\_MATCHING 配合 PATTERN 匹配类型（这里使用的是通配符匹配模式；对于更复杂的情况，也可以使用 REGEX 并提供正则表达式来代替）。注意，我们在第一行的 build 后面加了一个末尾斜杠（/），这是为了确保我们只复制该文件夹里的内容，而不包含文件夹本身。
+
+这就是我们需要对 CMakeLists.txt 文件做的全部修改了；现在让我们把注意力转向 main.cpp。我们需要对这个文件所做的改动非常小且相对独立，如下面的代码片段所示：
+
+\begin{cpp}
+char* base_path = SDL_GetBasePath();
+std::string vs_shader_full_path;
+vs_shader_full_path.append(base_path);
+vs_shader_full_path.append("shader/vs_vertcol.bin");
+...
+std::vector<char> vs_shader =
+  read_file(vs_shader_full_path.c_str());
+...
+SDL_free(base_path);
+\end{cpp}
+
+我们首先调用 SDL\_GetBasePath() 来获取可执行文件所在的路径，然后为了方便起见，使用 C++ 的 std::string 类型来构建我们要加载的文件路径（毫无疑问，利用 C++17 的 filesystem 库和/或 std::string\_view 会有更快、更高效的方法，但这里只是为了提供一个快速、简单的示例）。一旦获取了文件的完整路径，我们就可以将其传递给现有的 read\_file 函数。当我们使用完毕后，还需要通过 SDL\_free 释放 base\_path，因为我们需要负责管理它的生命周期。
+
+应用这些改动后，我们现在就可以从 macOS 的 Finder（访达）、Linux 的 GNOME（Ubuntu 默认桌面）以及 Windows 的文件资源管理器中直接启动我们的应用程序了。既然已经解决了资源的相对加载问题，我们现在万事俱备，可以开始为我们的应用程序添加 CPack 支持了。
+
+
+
+
+
+
+
+
+

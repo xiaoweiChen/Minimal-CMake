@@ -1,6 +1,271 @@
 
+集成 CPack 简单得有些出人意料；大部分工作其实都来自于我们之前已经介绍过的 install 命令。整个过程涉及将几个与 CPack 相关的变量（以 CPACK\_ 前缀开头）设置为项目特定的值，然后在 CMakeLists.txt 文件的最末尾添加 include(CPack)。事实上，基于 ch10/part-1/app 中当前 CMakeLists.txt 文件的状态，你甚至可以直接在末尾加上 include(CPack)，然后运行 cpack 就能产生一些实际的效果了。
+
+一个小提醒：CPack 默认会安装 Release（发布）版本的构建，所以请确保你已经构建了应用程序的 Release 配置；否则，调用 cpack 将会产生类似如下的报错：
+
+\begin{shell}
+file INSTALL cannot find
+  "path/to/build/multi-ninja-super/Release/minimal-cmake_game-of-life_
+window":
+No such file or directory.
+\end{shell}
+
+要直接调用 cpack，你需要告诉它去哪里找到一个名为 CPackConfig.cmake 的新生成文件。当我们在 CMakeLists.txt 文件中添加了 include(CPack) 命令并运行了 CMake 配置步骤后，这个文件就会被创建出来。CPackConfig.cmake 会出现在构建文件夹的根目录下；另外，通常最好也为打包好的文件提供一个存放目录（这就像我们为 CMake 提供一个 build 文件夹来存放构建文件一样合乎情理）。
+
+以下是在我们配置并构建好项目之后（例如通过运行 cmake -{}-workflow -{}-preset multi-ninja-super），调用 CPack 的一个示例：
+
+\begin{shell}
+cpack --config build/multi-ninja-super/CPackConfig.cmake -B package
+\end{shell}
+
+我们使用 -{}-config 来指定 CPackConfig.cmake 文件的路径，然后使用 -B 创建一个名为 package 的新文件夹来存放打包好的文件。调用 CPack 会在不同平台上产生不同的结果，这一点与 CMake 类似，因为每个平台都有其默认的生成器（在这里是包生成器，而不是构建系统生成器）。我们可以像使用 CMake 一样使用 -G 选项来指定要使用的生成器类型。
+
+一旦核心的安装逻辑处理完毕，CPack 真正的复杂性其实来自于配置你关心的那些特定生成器（运行 cpack -{}-help 会列出当前平台上所有可用的生成器）。为了限制各种生成器的范围，我们将为每个平台挑选一个最符合该平台应用程序常规安装方式的生成器。
+
+在 ch10/part-2/app/CMakeLists.txt 中提供了一个完整的可运行示例，其中还包含了一个新的 packaging 文件夹，里面放有专门用于打包的素材和文件。我们将首先介绍需要设置的通用 CPACK\_ 变量，然后再逐一讲解各个平台的具体操作。
 
 \mySubsubsection{10.4.1}{CPack 通用属性}
+
+除了 include(CPack) 命令外，还可以设置许多 CPack 变量来配置打包项目的各项设置。这些变量包括所有 CPack 生成器通用的变量（完整列表可参见 \url{https://cmake.org/cmake/help/latest/module/CPack.html#variables-common-to-all-cpack-generators}），以及特定生成器专用的变量。例如，macOS 上的 CPack Bundle 生成器的变量均以 CPACK\_BUNDLE\_ 开头（其变量完整列表可参见 \url{https://cmake.org/cmake/help/latest/cpack_gen/bundle.html}）。需要注意的是，通用的 CPack 变量并非在每个生成器中都适用，但它们会在一个以上的生成器中生效（例如，CPACK\_PACKAGE\_EXECUTABLES 变量就被 NSIS、WiX 和 Inno Setup 生成器所使用）。
+
+我们将从最少的必要通用变量开始（还有许多其他变量被省略了；你可以随时尝试这些变量，并在未来将它们添加到你自己的项目中）。我们要指定的第一个变量是 CPACK\_PACKAGE\_NAME：
+
+\begin{cmake}
+set(CPACK_PACKAGE_NAME "minimal-cmake_game-of-life")
+\end{cmake}
+
+这个变量非常重要，几乎所有的 CPack 生成器都会用到它。如果省略不写，系统就会直接使用目标名称（target name）作为软件包名称。在我们的例子中，我们将其设置为 "minimal-cmake\_game-of-life"（注意这个名字里不能有空格，否则在某些平台或生成器上可能会导致安装失败）。
+
+接下来我们要使用的通用变量是 CPACK\_PACKAGE\_EXECUTABLES（这个变量主要是为了我们的 Windows NSIS 安装程序准备的）：
+
+\begin{cmake}
+set(
+  CPACK_PACKAGE_EXECUTABLES
+  "${PROJECT_NAME}" "Minimal CMake - Game of Life")
+\end{cmake}
+
+第一个参数是目标名称（在我们的例子中，它与 PROJECT\_NAME 相同），第二个参数则是用户在安装软件包后看到的应用程序友好名称（这可以确保像 Windows 开始菜单图标这类元素显示的是这个名字）。
+
+通用变量就介绍到这里；我们其实还可以指定项目的其他属性，比如版本号、描述和供应商信息，不过目前我们先跳过这些。接下来，我们将把目光转向 Windows NSIS 安装程序，看看还需要设置哪些其他的变量。
+
 \mySubsubsection{10.4.2}{CPack Windows NSIS 安装包}
+
+为了为我们的应用程序创建一个类似传统 Windows 安装程序的包，我们将使用 NSIS（Nullsoft Scriptable Install System）工具。如果你尚未安装它，可以从 \url{https://nsis.sourceforge.io/Download} 下载（本书中的示例是在 NSIS 3.6 版本上测试的）。
+
+安装完成后，在 CPack 中指定 NSIS 生成器应该就能正常工作了（如果你没有安装它，CPack 将会报错，提示找不到 NSIS）。
+
+我们的当前设置基本可以开箱即用地支持 NSIS 安装程序，你只需要运行以下命令即可（请注意，你电脑上显示的具体构建文件夹路径 build/multi-ninja 可能会有所不同）：
+
+\begin{shell}
+cpack --config build/multi-ninja/CPackConfig.cmake -G NSIS64 -B package
+\end{shell}
+
+这将在一个名为 package 的新目录中为我们的应用程序生成一个 Windows 安装程序。运行该安装程序会引导我们完成一系列步骤，然后将安装文件复制到 \verb|C:\Program Files\minimal-cmake_game-of-life 0.1.1| 目录下。同时，它还会在 \verb|C:\ProgramData\Microsoft\Windows\Start Menu\Programs\minimal-cmake_game-of-life 0.1.1| 中添加开始菜单的快捷方式。
+
+我们最初设置的两个 CPACK\_NSIS\_ 变量，是为了给安装程序的欢迎界面设置一个友好的标题，并确保它在高分辨率（High-DPI）屏幕上显示清晰锐利：
+
+\begin{cmake}
+set(CPACK_NSIS_PACKAGE_NAME "Minimal CMake - Game of Life")
+set(CPACK_NSIS_MANIFEST_DPI_AWARE true)
+\end{cmake}
+
+为了让我们的应用程序看起来更专业，目前还缺一个重要环节就是添加图标（遗憾的是，在接下来的篇幅里，我们将大部分时间花在这里，因为不同平台处理图标的方式各不相同）。
+
+首先，我们需要创建一个 Windows 系统所要求格式的图标。一个非常棒的工具是 ICOConvert (\url{https://icoconvert.com/})。你只需上传一张 JPEG 或 PNG 格式的图片，再选择性地进行裁剪，然后在“第 4 步：选择图标格式”中，为 Windows 10、Windows 11、7 和 8 选择 ICO 格式；接着在“第 5 步：转换和下载”中，点击“Convert ICO”并选择“Download your icon(s)”即可。
+
+其实在 ch10/part-2/app/packaging/windows 目录下，我们已经有了一个名为 mc\_icon.ico 的 .ico 文件，但了解如何为自己未来的项目制作图标也是非常有帮助的。
+
+一旦有了这个图标文件，我们就需要添加一个 NSIS CPack 特有的变量来引用它。这个 CPack 选项是 CPACK\_NSIS\_MUI\_ICON。
+
+\begin{cmake}
+set(
+  CPACK_NSIS_MUI_ICON
+  "${CMAKE_SOURCE_DIR}/packaging/windows/mc_icon.ico")
+\end{cmake}
+
+这会将我们创建的图标与 NSIS 安装程序关联起来，因此在运行安装程序时，我们会看到窗口的左上角以及安装程序在 Windows 任务栏上显示该图标。然而，这并不会为安装后的应用程序创建图标。为了实现这一点，我们需要暂时跳出 CPack 的范畴，并对 CMakeLists.txt 文件进行一个小的更新。此外，我们还必须添加一个 Windows 所需的文件。
+
+我们需要添加的文件称为资源定义脚本（resource-definition script），其扩展名为 .rc（若要了解更多关于 Windows 资源文件的信息，请访问 \url{https://learn.microsoft.com/en-us/windows/win32/menurc/about-resource-files}）。
+
+该文件包含以下内容：
+
+\begin{cmake}
+IDI_ICON1 ICON "mc_icon.ico"
+\end{cmake}
+
+这段代码将资源定义脚本与我们生成的图标文件关联了起来。接下来，我们需要把 icon.rc 文件编译进我们的可执行程序中，这可以通过将 icon.rc 添加到 target\_sources 来实现：
+
+\begin{cmake}
+target_sources(
+  ${PROJECT_NAME} PRIVATE packaging/windows/icon.rc)
+\end{cmake}
+
+通过这一修改，我们的应用程序在开始菜单和桌面快捷方式上就会显示指定的图标了。其实，CPack NSIS 还有许多其他选项可以进一步定制安装程序的体验，不过目前我们先跳过这些；如需完整列表，请参阅相关文档。
+
+还有另一个需要注意的小细节，这同样稍微超出了 CPack 的范畴，但属于让我们的应用程序为发布做好准备的一环，那就是：隐藏启动应用程序时出现的控制台窗口。这一点可能之前并不明显，因为我们大部分时间都是通过终端来启动应用程序的。你可能已经注意到，当通过 Windows 图形界面运行程序时，后台会随之弹出一个控制台窗口，显示我们添加的调试输出信息。这在开发期间很有用，但对于发布版本（Release builds）来说，最好将其隐藏。
+
+我们可以通过向 set\_target\_properties 传递 WIN32\_EXECUTABLE 属性来实现这一点，并确保仅在 CMake 配置设置为 Release 时才启用它。这可以通过将以下内容添加到我们的 CMakeLists.txt 文件中来完成：
+
+\begin{cmake}
+set_target_properties(
+  ${PROJECT_NAME} PROPERTIES WIN32_EXECUTABLE
+  $<CONFIG:Release>)
+\end{cmake}
+
+为了严谨起见，我们会把前面那两条命令包裹在一个 if(WIN32) 代码块中，以确保这些设置仅在 Windows 系统上生效（完整示例请参考 ch10/part-2/app/CMakeLists.txt）。这里再顺便提醒一下，使用 Visual Studio Code 的“将活动文件与...进行比较”功能会非常有帮助，可以轻松对比不同文件夹之间文件的改动（特别是在对比每一章的 part-/ 文件夹时特别好用）。
+
+我们可以对 CMakeLists.txt 文件做的最后一个（也是可选的）改动，就是为我们的应用程序添加一个桌面快捷方式。这可以通过使用 CPACK\_NSIS\_EXTRA\_INSTALL\_COMMANDS 和 CPACK\_NSIS\_EXTRA\_UNINSTALL\_COMMANDS 来实现。下面的代码片段展示了具体该怎么做：
+
+\begin{cmake}
+set(
+  CPACK_NSIS_EXTRA_INSTALL_COMMANDS
+  "CreateShortCut '$DESKTOP\\\\Minimal CMake - Game of Life.lnk'
+  '$INSTDIR\\\\bin\\\\${PROJECT_NAME}.exe'")
+\end{cmake}
+
+我们使用 CreateShortCut 命令在用户的桌面上创建一个名为 \verb|Minimal CMake - Game of Life.lnk| 的快捷方式，并将其链接到安装目录下的可执行文件。
+
+不幸的是，这里大量的反斜杠并不是打字错误；它们是为了在多个处理阶段中对反斜杠字符进行转义。为了在 CMake 中表示一个真正的反斜杠，必须用另一个反斜杠（\verb|\|）来对它进行转义；同时，NSIS 也期望它使用的路径是用反斜杠分隔的，而这些反斜杠同样需要被转义。经过路径的处理过程，反斜杠的数量会从 4 个缩减为 2 个，最后变成 1 个（等到 NSIS 实际读取到该路径时）。这看起来确实有点丑陋且令人困惑，但遗憾的是，我们对此也无能为力。
+
+随着这最后一项改动，我们打造 Windows 安装程序的工作就全部完成了。虽然还有很多可以添加的功能，但这应该能为你未来构建自己的安装程序提供一个坚实的基础。
+
+\myGraphic{0.8}{content/part3/chapter10/images/1.png}{图 10.1：Windows NSIS 安装程序}
+
+要在 Windows 上使用 NSIS 安装程序来打包我们的应用程序，请在 ch10/part-2/app 目录下使用以下命令（记得先对应用程序进行配置并构建 Release 版本）：
+
+\begin{shell}
+cpack --config build/multi-ninja/CPackConfig.cmake -G NSIS64 -B package
+\end{shell}
+
+这将生成一个可执行的安装程序，运行它就会把 Minimal CMake – Game of Life 安装到你的 Program Files 目录中，就像你安装其他任何应用程序一样（顺便提一下，安装到 Program Files 目录需要管理员权限）。同时还会生成一个卸载程序，方便以后轻松移除该应用程序以及相关的快捷方式。
+
 \mySubsubsection{10.4.3}{CPack macOS Bundle 包}
+
+接下来，我们将看看在 macOS 上打包应用程序包所需的命令。在本节中，我们会展示如何使用 Bundle 生成器。在本章的后面，我们还会提到另一种方法，即直接构建一个 macOS 程序包（这种方式与我们目前的配置略有不同，并且与其他平台的差异相当大，所以是否采用它取决于你的具体情况和个人偏好）。
+
+好消息是，CMakeLists.txt 的改动都集中在单独的一个代码块里，如下所示：
+
+\begin{cmake}
+set(CPACK_BUNDLE_NAME "Minimal CMake - Game of Life")
+set(CPACK_BUNDLE_PLIST
+  "${CMAKE_SOURCE_DIR}/packaging/macos/info.plist")
+set(CPACK_BUNDLE_ICON
+  "${CMAKE_SOURCE_DIR}/packaging/macos/gol.icns")
+set(CPACK_BUNDLE_STARTUP_COMMAND
+  "${CMAKE_SOURCE_DIR}/packaging/macos/bundle-run.sh")
+\end{cmake}
+
+我们将逐行进行讲解，以便理解它具体在做什么，以及为什么需要这样做：
+
+\begin{itemize}
+\item
+第一行（CPACK\_BUNDLE\_NAME）仅用于设置应用程序包的名称。这就是打开包并将其拖入应用程序文件夹时显示的名称。
+
+\item
+第二行（CPACK\_BUNDLE\_PLIST）指向一个信息属性列表（简称 info.plist），用于存储有关应用程序的元数据。这是 macOS 和 iOS 用来存储应用程序配置信息的机制（要了解有关信息属性列表的更多信息，请访问 \url{https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Introduction/Introduction.html}）。该文件可以添加许多属性，但目前就我们的目的而言，我们暂时只需要其中一个，即 CFBundleIconFile 属性。它将指向包中的图标文件，该文件将与包同名（这与打包前的图标文件名 gol.icns 不同；.icns 文件会被重命名为与包内的 CPACK\_BUNDLE\_NAME 值相匹配）。info.plist 文件将被添加到包的 Contents 文件夹中。
+
+\item
+第三个变量（CPACK\_BUNDLE\_ICON）指向用于该包的图标文件。我们在这里使用的文件是 gol.icns，它是由在 packaging 文件夹中运行 generate-icons.sh 脚本生成的。它在内部使用 macOS 上的 sips (\url{https://ss64.com/mac/sips.html}) 从源图像生成尺寸递增的图标（均为 2 的幂次方尺寸），然后使用 iconutil (\url{https://www.unix.com/man-page/osx/1/iconutil/}) 创建供 CPack（以及我们的 info.plist 文件）引用的 .icns 文件（为了确保一切正常，你所使用的源图像尺寸必须为 1024 x 1024 像素）。有了这些更改，我们的包和安装后的应用程序就会拥有一个图标。
+
+\item
+最后一个变量（CPACK\_BUNDLE\_STARTUP\_COMMAND）包含指向一个小的辅助启动脚本的路径，以确保我们可以从包中启动应用程序。该文件将被复制到包内的 Contents/MacOS 目录下。
+\end{itemize}
+
+它所指向的文件（bundle-run.sh）内容如下：
+
+\begin{shell}
+cd "$(dirname "$0")"
+../Resources/bin/minimal-cmake_game-of-life_window
+\end{shell}
+
+第一行代码会将目录切换到当前正在运行的脚本所在的位置（这样我们就会进入包的 Contents/MacOS 文件夹），第二行则启动我们的可执行文件（随后所有资源都会相对于该位置进行加载）。虽然这种方式稍微有点非传统，但在处理跨平台的 CMakeLists.txt 文件时效果很好。
+
+要在 macOS 上使用 bundle 生成器打包我们的应用程序，请导航到 ch10/part-2/app 目录，然后运行以下命令（同样，记得先以 Release 配置构建好应用程序）：
+
+\begin{shell}
+cpack --config build/multi-ninja/CPackConfig.cmake -B package -G Bundle
+\end{shell}
+
+这将生成一个 macOS 磁盘镜像（.dmg 文件），打开该文件后，你可以将打包好的应用程序拖到“应用程序”文件夹中，从而将其安装到系统上（卸载时，只需简单地将应用程序从“应用程序”文件夹移到废纸篓即可）。
+
+\myGraphic{0.8}{content/part3/chapter10/images/2.png}{图 10.2：macOS 磁盘镜像}
+
+其实还有很多方法可以自定义已挂载磁盘镜像的外观，比如创建一个自定义的 .DS\_Store 文件，并使用 CPACK\_DMG\_DS\_STORE 变量来指向它。你可以参考 ch10/part-4/app/CMakeLists.txt 以及 ch10/part-4/app/packaging/macos/custom\_DS\_Store，里面就有相关的示例。
+
 \mySubsubsection{10.4.4}{CPack Linux Debian 安装包}
+
+现在，我们要来回顾一下 ch10/part-2/app 目录中 CMakeLists.txt 文件的改动，看看为了在 Linux 上支持 Debian（.deb）安装程序，具体做了哪些补充。
+
+好消息是，这些改动非常有限。第一个改动和我们之前在 Windows 上的操作很像，目的是确保应用程序安装后能正常显示图标。这一次，我们需要额外添加两条安装命令，用来把一个 Linux .desktop 文件（负责让我们的应用出现在 Linux 图形界面中）以及一张配套的 .png 图片复制到安装目录下：
+
+\begin{cmake}
+install(
+  FILES ${CMAKE_SOURCE_DIR}/packaging/linux/mc-gol.desktop
+  DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/applications)
+install(
+  FILES packaging/linux/mc-gol-logo.png
+  DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons)
+endif()
+\end{cmake}
+
+第一条命令会将我们的 .desktop 文件复制到相对于我们指定安装目录的数据根目录下（默认情况下，这将是 <install-folder>/share）。按照惯例，.desktop 文件通常可以在 share 下的 applications 文件夹中找到，所以我们在 CMAKE\_INSTALL\_DATAROOTDIR 后面加上了 applications。而图标本身需要在 share/icons 中查找，因此我们也需要确保把它复制过去。
+
+在这个例子中，我们使用的是 Debian 包生成器；当我们安装这个软件包时，相关文件会被自动复制到该平台的标准位置（如 /usr/share/icons、usr/share/applications、/usr/bin 等）。这样做的好处是，我们不需要在 .desktop 文件中硬编码绝对路径，因为可执行文件和图标都会出现在系统预期的标准位置里。
+
+为了内容的完整性，这里附上该 .desktop 文件的具体内容：
+
+\begin{shell}
+[Desktop Entry]
+Name=Minimal CMake - Game of Life
+Comment=Interactive Game of Life simulation
+Exec=minimal-cmake_game-of-life_window
+Icon=mc-gol-logo
+Terminal=false
+Type=Application
+Categories=Development
+\end{shell}
+
+由于我们要创建的是一个窗口化应用程序，因此我们将 Terminal 设置为 false，并添加了一些额外的元数据，以帮助描述我们所构建的应用程序类型（有关 .desktop 文件的更多信息，请参阅 \url{https://wiki.archlinux.org/title/Desktop_entries} 以获取相关概述）。请注意，在指定图标时我们不包含文件扩展名，只需提供名称即可。为了在 Linux 上支持 Debian 包，我们需要做的唯一剩余代码更改是提供软件包维护者的名称。这可以通过以下命令实现：
+
+\begin{cmake}
+set(CPACK_DEBIAN_PACKAGE_MAINTAINER "<maintainer-email>")
+\end{cmake}
+
+如果用户遇到问题或有反馈想要传达，这是一种让他们能够联系到软件包所有者/维护者的实用方式。这个字段是必须提供的；否则，CPack 会报错并且无法生成 Debian 软件包。
+
+将这些更改应用到我们的 CMakeLists.txt 文件后，我们现在就可以运行 CPack 并指定 DEB 包生成器了。在构建了项目的 Release（发布）配置之后（例如执行 cmake -{}-build build/multi-ninja -{}-config Release），只需从 ch10/part-2/app 目录下运行以下命令即可：
+
+\begin{shell}
+cpack --config build/multi-ninja/CPackConfig.cmake -G DEB -B package
+\end{shell}
+
+这会在 package 文件夹中生成一个 .deb 文件。要将该软件包安装到系统中，请使用以下命令：
+
+\begin{shell}
+sudo dpkg -i package/minimal-cmake_game-of-life-0.1.1-Linux.deb
+\end{shell}
+
+这将会安装该软件包，并将其添加到你的系统路径中；你可以直接在终端输入 minimalcmake\_game-of-life\_window 来启动它（不妨试试把目录切换回你的 \verb|$HOME/~| 文件夹再运行看看），或者通过 Ubuntu 图形界面进入“应用程序”菜单，搜索 “Minimal CMake – Game of Life” 来打开它。
+
+\myGraphic{0.8}{content/part3/chapter10/images/3.png}{图 10.3：Linux（Ubuntu）上已安装的图标}
+
+最后要介绍的一个重要细节是，如果我们想从系统中卸载某个应用程序，可以通过运行 dpkg -i 命令的反向操作来实现，其基本形式如下：
+
+\begin{shell}
+sudo dpkg -P minimal-cmake_game-of-life
+\end{shell}
+
+这将会从系统中移除可执行文件、库、图标以及 .desktop 文件，并将系统恢复到安装该软件包之前的状态。
+
+至此，我们就介绍完了如何在三个不同的平台上创建三种独立的软件包生成器。当然，实际上还有更多其他的打包方式，而且我们刚刚创建的这些软件包也还可以继续改进和优化，但希望这部分内容能让你初步领略如何使用 CPack，并了解一些需要注意的细节。
+
+在下一节中，我们将花点时间探讨一个 macOS 专属的话题，即 CMake 对应用程序包（Application Bundles）的原生支持。
+
+
+
+
+
+
+
+
+

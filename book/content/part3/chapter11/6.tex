@@ -1,0 +1,29 @@
+
+
+为了尽量保持简洁，在 Minimal CMake 项目中，我们选择限制 CMakeLists.txt 文件的数量，将大部分配置集中在一处（每个项目最多只有两个 CMakeLists.txt 文件，一个用于第三方依赖，另一个用于主应用程序本身）。这种做法有一些优势：集中管理可以让内容更易于查找，也便于理解项目结构；但随着项目规模的增长，维护单个庞大的文件可能会变成一场噩梦（尤其是在团队规模较大时）。
+
+为了改善关注点分离并提高模块化程度，可以在不同的目录中添加 CMakeLists.txt 文件，分别处理应用程序各部分的构建，然后使用 add\_subdirectory 将它们纳入主构建中。例如，我们可以将测试和打包逻辑移至各自的文件夹中，然后在顶层 CMakeLists.txt 文件中按如下方式引入它们：
+
+\begin{cmake}
+if(MC_GOL_APP_BUILD_TESTING)
+  enable_testing()
+  add_subdirectory(tests)
+endif()
+add_subdirectory(packaging)
+\end{cmake}
+
+不过，在进行此类更改时（例如本例中针对 tests 子文件夹的更改），我们需要注意一些细节。将逻辑从 app/CMakeLists.txt 移至 app/tests/CMakeLists.txt 后，之前使用的相对路径将不再生效，因此我们需要对其进行调整（在本例中，我们需要更新 shaders-compiled.cmake 的路径，通过显式使用 CMAKE\_SOURCE\_DIR 来指定完整路径）。此外，我们还必须记住在顶层 CMakeLists.txt 文件中调用 enable\_testing()，否则在使用 CTest 时将无法发现子文件夹中的测试。
+
+由于我们在 tests 文件夹中也创建了一个可执行目标，默认情况下它会生成在构建目录下的 tests 子文件夹中。这会破坏我们的 RPATH 加载机制；因此，为简化起见，我们需要确保它输出到与之前相同的目录中。我们可以通过在 app/tests/CMakeLists.txt 中使用以下命令来实现这一点：
+
+\begin{cmake}
+set_target_properties(
+  ${PROJECT_NAME}-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY
+  ${CMAKE_BINARY_DIR})
+\end{cmake}
+
+幸运的是，无论我们使用的是单配置还是多配置生成器，CMAKE\_BINARY\_DIR 都能正常工作（在多配置生成器的情况下，它会自动映射到正确的配置文件夹）。若要查看完整的上下文示例，请参阅 ch11/part-3/app。
+
+我们还可以更进一步，将安装逻辑移至单独的 CMakeLists.txt 文件中，或者将工具函数提取到新的 .cmake 文件中，并使用 include 命令将其引入。我们也可以采用第9章中讨论的接口目标技术，创建一个单独的目标，将所有 C/C++ 警告编译标志设置在该目标上，然后让我们的应用程序和测试链接该目标。在脚本的组织结构方面，CMake 提供了极大的自由度和灵活性；随着时间和经验的积累（以及通过阅读其他的 CMakeLists.txt 文件），您会逐渐摸索出最适合自己的方式。
+
+
