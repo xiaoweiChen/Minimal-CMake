@@ -1,4 +1,165 @@
 
+说到嵌套依赖，我们指的是那些我们想要依赖的库本身所依赖的其他库（你也可以把它们理解为间接依赖，或者叫传递性依赖）。举个例子，如果一个应用程序依赖于 A 库，而 A 库又依赖于 B 库，那么对于该应用程序来说，B 库就相当于“嵌套”在 A 库里面。而且，这种依赖关系是私有的（对应用程序隐藏）还是公开的（对应用程序可见），也会影响我们的处理方式。
+
+在刚才那个 mc-array 的例子中，幸运的是我们在添加安装支持时完全不需要操心任何依赖问题。不过一旦涉及到了依赖，情况就会变得稍微复杂一些；但只要我们理解了其中的原理和需求，其实处理起来也并没有多麻烦。
+
+为了更深入地理解这一点，我们将目光转向位于 ch7/part-2/lib/gol 目录下的“生命游戏”库——mc-gol。如果能像 mc-array 一样为这个库也加上安装支持就太好了。所以，如果我们把刚才演示过的那三条 CMake 安装命令复制过来，添加到 ch7/part-2/lib/gol/CMakeLists.txt 的底部，同时在文件顶部加上 include(GNUInstallDirs)，并更新带有 INSTALL\_INTERFACE 的 target\_include\_directories，我们就能看看会发生什么了（具体的改动可以参见 part-3）。
+
+如果我们在 ch7/part-2/lib/gol 目录下配置、构建并安装该库的共享版本（通过设置 MC\_GOL\_SHARED=ON），一切都会按预期正常运行；但如果我们尝试去构建该库的静态版本，就会发现 CMake 报了三个错误：
+
+\begin{shell}
+CMake Error: install(EXPORT "mc-gol-config" ...) includes target "mc-gol" which requires target "as-c-math" that is not in any export set.
+CMake Error: install(EXPORT "mc-gol-config" ...) includes target "mc-gol" which requires target "mc-array" that is not in any export set.
+CMake Error: install(EXPORT "mc-gol-config" ...) includes target "mc-gol" which requires target "mc-utils" that is not in any export set.
+\end{shell}
+
+出现这些错误的原因是，我们在 mc-gol 中使用的那些通过 FetchContent 引入的依赖项也需要被导出，因为它们被视为正在构建和安装的静态库的一部分。即使在 target\_link\_libraries 中将这些依赖标记为 PRIVATE（私有），这种情况依然存在。
+
+解决这个问题主要有两种独立的方法。我们将在 mc-gol 部分讲解第一种方法，而在“公开的嵌套依赖”这一节中，我们会通过提取一个新的库来演示第二种方法。
 
 \mySubsubsection{7.3.1}{私有的嵌套依赖}
+
+就 mc-gol 而言，我们明确地将所有依赖项都设为了私有的（它们仅在 gol.c 中被使用），并且我们不希望库的客户端或用户察觉到它们的存在。幸运的是，有一个非常方便的生成器表达式可以帮我们确保这些目标不会被导出，而只在构建时可见。
+
+我们在之前讲 target\_include\_directories 的时候其实已经见过它了，那就是 BUILD\_LOCAL\_INTERFACE：
+
+\begin{cmake}
+target_link_libraries(
+  ${PROJECT_NAME} PRIVATE
+  $<BUILD_LOCAL_INTERFACE:as-c-math mc-array mc-utils>)
+\end{cmake}
+
+用 BUILD\_LOCAL\_INTERFACE 将私有依赖项包裹起来，就能确保它们不会被算作导出集（export set）的一部分，这样就不需要做其他额外的工作了。这正是 ch7/part-3/lib/gol/CMakeLists.txt 中所采用的方法。
+
+在这个版本中，该库被更新为去已安装的位置查找 mc-array，而不再使用 FetchContent，同时目标名称也被改为了 game-of-life。此时的 target\_link\_libraries 命令看起来是这样的：
+
+\begin{cmake}
+target_link_libraries(
+  game-of-life PRIVATE
+  $<BUILD_LOCAL_INTERFACE:minimal-cmake::dynamic-array
+  as-c-math mc-utils>)
+\end{cmake}
+
+从技术上讲，其实只需要把正在构建的那些依赖项（即 as-c-math 和 mc-utils）包裹在 BUILD\_LOCAL\_INTERFACE 里就可以了。但把所有东西都放进去，可以确保 minimal-cmake::dynamic-array 不会被添加到生成的 mc-gol-config.cmake 文件的 INTERFACE\_LINK\_LIBRARIES 中。
+
+除此之外唯一需要的改动，就是确保我们也安装共享库文件（这在之前的 mc-array 案例中是不需要的，因为它只能被构建成静态库）。现在的 install TARGETS 命令看起来是这样的：
+
+\begin{cmake}
+install(
+  TARGETS game-of-life
+  EXPORT ${PROJECT_NAME}-config
+  ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+\end{cmake}
+
+加上 LIBRARY 和 RUNTIME 以及相应的安装路径后，就能确保在将库构建并安装为共享版本时，macOS/Linux 上的 .dylib/.so 文件以及 Windows 上的 .dll 文件都会被复制到正确的位置。
+
 \mySubsubsection{7.3.2}{公开的嵌套依赖}
+
+当我们的嵌套依赖是公开的，并且构成了我们库的接口的一部分时，我们需要做的工作就会稍微多一些。为了演示这一点，我们将创建一个名为 mc-draw 的新库（位于 ch7/part-4/lib/draw），它将利用 bgfx 提供一些实用的调试绘图函数，以便在其他项目中复用。同时，它也将为我们提供一个如何导出嵌套依赖的实际案例。
+
+总体来看，mc-draw 的 CMakeLists.txt 文件结构和 mc-gol 非常相似。两者既可以被构建成静态库，也可以被构建成共享库，而且现在它们都将项目名称与目标名称区分开来了（就 mc-draw 而言，其目标/库的名称是 draw，并带有 minimal-cmake 命名空间）。
+
+第一个显著的区别在于 target\_link\_libraries 命令的一个细微改动：
+
+\begin{cmake}
+target_link_libraries(
+  draw
+  PUBLIC as-c-math
+  PRIVATE $<BUILD_LOCAL_INTERFACE:bgfx::bgfx minimal-cmake::dynamicarray>)
+\end{cmake}
+
+我们依然将 minimal-cmake::dynamic-array 和 bgfx 保留为私有依赖（其实我们也可以按照接下来要介绍的方法，把 bgfx 也设为公开的。不过由于我们正在构建的这个带窗口的“生命游戏”应用程序本身就已经依赖于它了，所以目前暂时没必要这么做）。
+
+主要的变化在于我们将 as-c-math 设为了公开（public）依赖。这样一来，这种传递性依赖就变得明确了：任何使用 minimal-cmake::draw 的应用程序都会自动获得 as-c-math，而无需再单独去声明对它的依赖。
+
+接下来的改动是在 install EXPORT 命令中增加了一些内容：
+
+\begin{cmake}
+install(
+  EXPORT ${PROJECT_NAME}-config
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}
+  NAMESPACE minimal-cmake::
+  FILE ${PROJECT_NAME}-targets.cmake)
+\end{cmake}
+
+之所以需要做这个改动，是因为我们需要创建一个自定义的配置文件。这样一来，当使用 find\_package 命令查找 mc-draw 包时，它会先定位到 as-c-math 这个依赖项，然后再去查找依赖于 as-c-math 的 draw 库。
+
+单看上面的改动，它其实只是把原本会自动生成的 mc-draw-config.cmake 文件改名为 mc-draw-targets.cmake 而已。但这正是因为我们打算亲手编写一个配置文件，并从那个文件中引用这个自动生成的文件。
+
+为了实现这一点，我们在与 CMakeLists.txt 相同的目录下创建了一个名为 mc-draw-config.cmake.in 的新文件。它是一个模板文件，用于生成真正的 mc-draw-config.cmake 文件，其内容如下：
+
+\begin{cmake}
+@PACKAGE_INIT@
+include(CMakeFindDependencyMacro)
+find_dependency(as-c-math)
+include(${CMAKE_CURRENT_LIST_DIR}/mc-draw-targets.cmake)
+\end{cmake}
+
+第一行在使用 configure\_package\_config\_file 时是必需的（这是一个我们稍后会讲到的命令），接着我们引入一个 CMake 模块（CMakeFindDependencyMacro），以便能够对 as-c-math 调用 find\_dependency。find\_dependency 命令是对 find\_package 的一层封装，专门设计用于包配置文件中（更多信息请参阅 \url{https://cmake.org/cmake/help/latest/module/CMakeFindDependencyMacro.html}）。
+
+尽管我们是使用 FetchContent 引入 as-c-math 并将其作为主构建的一部分进行构建的，但为了让它能成为导出集的一部分，我们也需要为它提供安装支持。这是为了确保 find\_package(mc-draw) 的调用能够首先找到 as-c-math（如前所述）（关于如何添加此支持，请参考 \url{https://github.com/pr0g/as-c-math} 并查看 bfdd853 这个提交）。最后一行则包含了由我们之前 install EXPORT 命令生成的文件（mc-draw-targets.cmake）。
+
+剩下的工作就是现在使用这个模板作为输入，手动生成新的 mc-draw-config.cmake 文件。为此，我们将使用前面提到的 configure\_package\_config\_file 命令。首先我们需要包含 CMakePackageConfigHelpers 这个 CMake 模块，然后调用代码如下：
+
+\begin{cmake}
+configure_package_config_file(
+  ${PROJECT_NAME}-config.cmake.in ${PROJECT_NAME}-config.cmake
+  INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME})
+
+install(FILES
+  "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}-config.cmake"
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME})
+\end{cmake}
+
+第一个命令指定了输入模板文件的名称以及配置输出文件的名称，同时我们还通过 INSTALL\_DESTINATION 参数指定了配置文件将要安装的位置。接下来的 install 命令会在安装过程中，将配置文件复制到 INSTALL\_DESTINATION 所指定的正确位置（请注意 INSTALL\_DESTINATION 和 DESTINATION 传入的值是相互匹配的）。
+
+configure\_package\_config\_file 的作用是确保生成的配置文件具有可重定位性（relocatable），即避免配置文件中包含硬编码的绝对路径。关于 CMakePackageConfigHelpers 的更多信息，您可以参考官方文档：\url{https://cmake.org/cmake/help/latest/module/CMakePackageConfigHelpers.html}。
+
+完成这些更改后，我们现在就可以安装我们的库，并更新应用程序的 CMakeLists.txt 文件了。以 ch7/part-4/app/CMakeLists.txt 为例，我们可以看到现在需要通过 find\_package 来查找已安装的库：
+
+\begin{cmake}
+find_package(mc-draw CONFIG REQUIRED)
+\end{cmake}
+
+紧接着，我们需要更新 target\_link\_libraries 来链接新的目标（minimal-cmake::draw）。此外唯一需要补充的一点是，记得使用我们熟悉的 add\_custom\_command 和 copy\_if\_different 操作将 .dll 文件复制到应用程序的构建文件夹中，以确保 Windows 构建能按预期正常运行。
+
+如果在配置时无法找到 as-c-math 依赖项（可以通过在安装前注释掉 mc-draw-config.cmake.in 中的 find\_dependency 来复现这种情况），CMake 将会输出类似如下的错误：
+
+\begin{shell}
+Found package configuration file:
+  ../minimal-cmake/ch7/part-4/lib/draw/install/lib/cmake/mc-draw/
+mc-draw-config.cmake
+  but it set mc-draw_FOUND to FALSE so package "mc-draw" is considered
+to be NOT FOUND. Reason given by package:
+  The following imported targets are referenced, but are missing:
+as-c-math
+\end{shell}
+
+这段话的大意是：我们找到了主库，但它的一个依赖项却找不到了。由于主库在缺少该依赖的情况下很可能无法正常工作，所以在问题得到解决之前，整个库/包的状态都会被标记为 NOT\_FOUND（未找到）。
+
+现在一切应该都恢复正常了。接下来，我们在 ch7/part-4/app 目录下进行配置和构建（使用 CMake preset 预设会让这个过程更简单），然后就可以启动更新后的应用程序了：
+
+\begin{shell}
+cmake --preset multi-ninja
+cmake --build build/multi-ninja
+./build/multi-ninja/Debug/minimal-cmake_game-of-life_window
+\end{shell}
+
+提醒一下，我们还需要构建并安装 part-4 中的其他依赖库。这包括 third-party（第三方）文件夹里的 SDL2 和 bgfx，以及 lib 文件夹里的 mc-array、mc-gol 和 mc-draw。
+
+每个 lib 文件夹下都有对应的 CMakePreset.json 文件来正确配置安装路径和前缀路径；你只需要运行 cmake --preset list 查看有哪些可用的预设，然后使用 cmake -{}-preset <预设名称> 进行配置即可。要执行构建和安装，请对每个库分别运行 cmake -{}-build build/<构建文件夹> -{}-target install。
+
+至于第三方依赖库，只需在 third-party 文件夹中运行 cmake -B build -G <生成器> 和 cmake -{}-build build，剩下的交给 ExternalProject\_Add 去自动处理 SDL2 和 bgfx 就可以了。最后还有一件事别忘了：如果你还没编译着色器的话，记得编译一下（可以在构建并安装好 bgfx 之后，从 app 文件夹里运行对应平台的批处理或 Shell 脚本来完成）。
+
+最终的回报将是看到一个升级版的“生命游戏”应用程序——得益于我们全新的 mc-draw 库，它现在拥有了更赏心悦目的配色和网格线。
+
+\myGraphic{0.8}{content/part2/chapter7/images/1.png}{图 7.1：升级版的“生命游戏”应用程序}
+
+这个增强版的“生命游戏”应用程序现在还支持交互了。点击网格外部可以暂停或继续模拟，而点击某个网格方块则可以直接切换该单元格的开启或关闭状态。你可以试着对网格做几个小小的改动，看看会生成怎样千奇百怪的图案，非常有意思！
+
+接下来，我们将探讨如何将一个库拆分成若干个独立的部分，也就是所谓的“组件（components）”。
+
+
+

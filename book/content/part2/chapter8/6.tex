@@ -1,0 +1,103 @@
+
+作为本章的收尾，我们将来看最后一个补充内容，那就是如何为我们的应用程序添加安装支持。这样做是为了给打包做准备，并确保我们的应用程序具备良好的可移植性。
+
+我们要做的第一个改动是在应用程序的 CMakePresets.json 文件中添加一个 CMAKE\_INSTALL\_PREFIX 变量，以确保应用程序被安装到相对于我们项目的指定位置：
+
+\begin{json}
+"CMAKE_INSTALL_PREFIX": "${sourceDir}/install"
+\end{json}
+
+接下来的改动仅限于 ch8/part-5/app/CMakeLists.txt 文件。
+
+首先，我们需要像之前处理库文件那样引入 GNUInstallDirs，以便使用标准的 CMake 安装路径（在这个例子中，我们主要关注的是 CMAKE\_INSTALL\_BINDIR）。
+
+我们想要实现的核心目标是：创建一个可随意迁移的文件夹，里面包含应用程序的可执行文件、程序需要加载的动态链接库，以及运行时所需的资源文件（即我们编译好的着色器文件）。我们可以通过以下 CMake 安装命令来实现这一点。
+
+第一个命令很简单，它会将应用程序的可执行文件复制到安装目录中：
+
+\begin{cmake}
+install(
+  TARGETS ${PROJECT_NAME}
+  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+\end{cmake}
+
+我们指定了要复制的目标文件，并使用了 RUNTIME 类型来指代可执行文件，同时还提供了文件的复制目标路径（这通常会是 bin 目录，并且是相对于我们在 CMakePresets.json 文件中提供的 CMAKE\_INSTALL\_PREFIX 变量的相对路径）。
+
+接下来，我们需要复制应用程序启动时需要加载的动态链接库文件。由于我们正在开发一个跨平台的应用程序，为了简单起见，我们将把所有动态链接库文件（Windows 上的 .dll、macOS 上的 .dylib 以及 Linux 上的 .so）都复制到与应用程序相同的文件夹中。这和我们之前在 Windows 上的做法非常相似，但现在为了保持一致性，我们将在所有平台上采取同样的处理方式。一个用于复制这些文件的精简版安装命令如下所示：
+
+\begin{cmake}
+install(
+  FILES
+    $<TARGET_FILE:SDL2::SDL2>
+    ...
+\end{cmake}
+
+由于我们的 Game of Life 和 Draw 库既可以编译成静态库，也可以编译成共享（动态）库，因此在复制之前我们需要先检查目标文件的类型是否正确。否则，我们就会不小心把 .lib 或 .a 这类静态库文件也给多余地复制过去。
+
+我们可以通过下面这个生成器表达式（generator expression）来实现这一判断：
+
+\begin{cmake}
+$<$<STREQUAL:$<TARGET_PROPERTY:minimal-cmake::line,TYPE>,SHARED_LIBRARY>:$<TARGET_FILE:minimal-cmake::line>>
+\end{cmake}
+
+拆解一下这个表达式，它的意思其实就是：如果目标属性 TYPE 等于 SHARED\_LIBRARY（共享库），那么就替换成该共享库的路径；否则就什么都不做（此时该表达式的求值结果会是一个空字符串）。
+
+继续聊动态链接库的话题，我们还需要做一个小小的改动。如果你还记得第4章的内容，当时我们讨论过如何通过修改可执行文件的 RPATH 变量，来让库在 macOS 和 Linux 上具备可迁移性。那时我们通过 set\_target\_properties 更新了可执行文件的 BUILD\_RPATH 属性来实现这一点。为了确保构建目标和安装目标都能正常工作，我们需要稍微调整一下这条命令。具体的改动如下所示：
+
+\begin{cmake}
+set_target_properties(
+  ${PROJECT_NAME}
+  PROPERTIES
+    INSTALL_RPATH
+    "$<$<PLATFORM_ID:Linux>:$ORIGIN>$<$<PLATFORM_ID:Darwin>:@loader_path>"
+    BUILD_WITH_INSTALL_RPATH TRUE)
+\end{cmake}
+
+我们不再更新 BUILD\_RPATH 属性，而是更新 INSTALL\_RPATH 属性，使其在 Linux 上解析为 \$ORIGIN，在 macOS 上解析为 @loader\_path（这是为了让可执行文件在自己的同级文件夹中搜索动态链接库）。由于我们希望普通构建的目标文件和已安装的目标文件保持相同的行为，因此我们还将 BUILD\_WITH\_INSTALL\_RPATH 设置为 TRUE。这大致相当于之前将同一个生成器表达式传递给 BUILD\_RPATH 的做法（我们相当于声明 BUILD\_RPATH 应该与 INSTALL\_RPATH 保持一致）。
+
+现在，由于我们会分别将动态链接库复制到构建目录和安装目录，因此构建目标和安装目标将表现出相同的行为。构建完成后，我们可以安全地删除已安装的依赖项（即 app/third-party/install 中的库文件）并继续运行应用程序（不过，这将导致我们在不先恢复第三方依赖项的情况下，无法再次进行编译构建，而恢复依赖项需要通过生成一个新的超级构建，或者直接在第三方文件夹中进行配置和构建来完成）。
+
+RPATH 的处理是一个复杂的话题，这里提出的解决方案只是处理动态链接库安装的一种方式。欲了解更多详情，请参考 CMake 属性文档页面上的 RPATH 相关变量（\url{https://cmake.org/cmake/help/latest/manual/cmake-properties.7.html}）以及 CMake 社区 Wiki 上的 RPATH 处理部分（\url{https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling}）。
+
+为了确保完整的跨平台兼容性，为了让我们的应用程序在 Linux 上正确处理 SDL2 依赖项的安装，还需要做一个额外的补充。当 SDL2 在 Linux 上构建时，它会提供多个与共享对象名称（soname）相关的文件。Soname 是 Linux 上的一个重要概念，链接器利用它来确保程序运行时链接了正确版本的共享库。实际的共享库文件名为 libSDL2-2.0.so.0.3000.2，但动态链接器查找的并不是这个文件。文件 libSDL2-2.0.so.0 是指向 libSDL2-2.0.so.0.3000.2 的一个符号链接，动态链接器在查找 SDL2 库时会使用它。因此，安装这两个文件非常重要，否则我们的应用程序在运行时将无法找到该共享库。
+
+为了支持这一点，我们只需要在 add\_custom\_command 和 install 调用中增加一条规则，即除了 TARGET\_FILE 之外，还要安装 TARGET\_NAME\_SOFILE，如下所示：
+
+\begin{cmake}
+$<TARGET_FILE:SDL2::SDL2>
+$<$<PLATFORM_ID:Linux>:$<TARGET_SONAME_FILE:SDL2::SDL2>>
+\end{cmake}
+
+我们还添加了一个条件生成器表达式，确保只有在 Linux 平台上才会执行这一步，因为其他平台并不需要它。
+
+最后，还有一组文件需要安装，那就是我们编译好的着色器文件。我们会将它们安装到与我们直接从 app 文件夹启动时相同的相对路径下。实现这一点的 CMake 安装命令如下：
+
+\begin{cmake}
+install(DIRECTORY ${CMAKE_SOURCE_DIR}/shader/build
+        DESTINATION ${CMAKE_INSTALL_BINDIR}/shader)
+\end{cmake}
+
+我们将 shader 下的构建目录复制到之前安装可执行文件和动态链接库的同一个文件夹中。这样一来，当我们从 ch8/part-5/app/install/bin 运行应用程序时，文件的相对位置就和之前在 ch8/part-5/app 目录下运行时完全一样了。
+
+随着这最后一个改动完成，我们就已经具备了安装应用程序所需的一切。现在，只需要在 ch8/part-5/app 文件夹下运行以下命令，即可构建并安装我们的应用程序：
+
+\begin{shell}
+cmake --build build/multi-ninja-super
+\end{shell}
+
+当从超级构建目录（multi-ninja-super）进行构建时，由于我们使用了 ExternalProject\_Add 来包装我们的项目（在 app/third-party/CMakeLists.txt 文件的末尾配置了 \verb|${CMAKE_PROJECT_NAME}_superbuild|），因此在运行 \verb|cmake --build build/multi-ninja-super| 时，安装操作会自动发生（就像我们直接在 third-party 文件夹中构建第三方依赖项一样）。
+
+在配置后的首次构建时，并不需要传递 -{}-target install 参数（如果尝试传递该参数，实际上反而会引发错误，因为此时找不到安装目标）。而在后续的构建，或者从普通构建目录（例如 build/multi-ninja）进行的构建中，则需要加上 -{}-target install 参数，因为此时安装目标已经可用。最后，如果再次运行配置命令（例如 \verb|cmake --preset multi-ninja-super|），将会重置这一行为以供下一次构建使用。
+
+如果我们之前是使用 -{}-workflow 预设来构建应用程序的，也可以改用 CMake 的 -{}-install 命令：
+
+\begin{shell}
+cmake --install build/multi-ninja-super
+\end{shell}
+
+安装完成后，要启动应用程序，请先将目录切换到 ch8/part-5/app/install/bin，然后运行 ./minimal-cmake\_game-of-life\_window。
+
+欢迎随意探索 ch8/part-5/app 中的内容以了解整体上下文，并动手实验一下我们目前所讲过的各种 CMake 命令（一个很好的入门方式是先运行 \verb|cmake --preset list| 查看预设列表，然后再运行 cmake -{}-preset ）。此外，你也可以尝试把 app/install/bin 文件夹复制或移动到新的位置（甚至是一台操作系统和架构相同的其他机器上），来验证我们的应用程序是否依然能够顺利启动并正常运行。
+
+
+
