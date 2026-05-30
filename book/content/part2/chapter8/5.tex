@@ -27,7 +27,7 @@ ExternalProject_Add(
 
 这样一来，即使我们使用 ExternalProject\_Add 来引入依赖项，依然可以自主决定是将它们构建为静态库还是共享库。至于那些我们不想改动的、由库暴露出来的其他选项，则可以直接硬编码写死。
 
-另外，对于我们的 compile-shader-<platform>.cmake 脚本，也需要做同样的处理。由于我们在 CMakeLists.txt 文件中调用该脚本的方式，USE\_VERBOSE\_SHADER\_OUTPUT 这个设置无法被自动检测到（如果我们使用的是 include 指令，它本可以被识别并添加到主项目的 CMakeCache.txt 文件中的）。为了解决这个问题，我们只需要在 CMakeLists.txt 文件中添加该设置，然后在调用脚本时把它传进去即可：
+另外，对于我们的 compile-shader-<platform>.cmake 脚本，也需要做同样的处理。由于我们在 CMakeLists.txt 文件中调用该脚本的方式，USE\_VERBOSE\_SHADER\_OUTPUT 这个设置无法被自动检测到(如果我们使用的是 include 指令，它本可以被识别并添加到主项目的 CMakeCache.txt 文件中的)。为了解决这个问题，我们只需要在 CMakeLists.txt 文件中添加该设置，然后在调用脚本时把它传进去即可：
 
 \begin{cmake}
 option(
@@ -47,7 +47,7 @@ add_custom_command(
 
 完整的示例可以查看 ch8/part-4/app/CMakeLists.txt。
 
-这种变量转发（variable forwarding）的需求主要出现在使用 ExternalProject\_Add 的时候。当采用超级构建（super builds）时，我们需要记住遵循同样的方法，将选项传递给嵌套的应用程序。这也是为什么有时候保留一个普通的非超级构建项目会很有用（可以参考 ch8/part-4/app/CMakePresets.json 中的 multi-ninja 和 multi-ninja-super CMake 预设作为示例）。
+这种变量转发(variable forwarding)的需求主要出现在使用 ExternalProject\_Add 的时候。当采用超级构建(super builds)时，我们需要记住遵循同样的方法，将选项传递给嵌套的应用程序。这也是为什么有时候保留一个普通的非超级构建项目会很有用(可以参考 ch8/part-4/app/CMakePresets.json 中的 multi-ninja 和 multi-ninja-super CMake 预设作为示例)。
 
 通常来说，需要为一个应用程序配置的选项数量并不多，你可以把那些预计不会变动的剩余选项直接硬编码在 ExternalProject\_Add 调用本身中。不过，如果能提供一种在必要时修改这些选项的途径，也会非常实用。
 

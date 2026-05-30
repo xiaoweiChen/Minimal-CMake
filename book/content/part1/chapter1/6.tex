@@ -1,19 +1,19 @@
 
-为了确保贯穿全书的体验一致，我们将使用 Visual Studio Code 配合原生终端来学习代码示例，无论你使用的是 Windows、macOS 还是 Linux 系统。下文将概述如何安装 Visual Studio Code 并配置你的开发环境。如果你更倾向于使用其他编辑器，那也完全可以。跟随学习所必需的工具仅是一个 C/C++ 编译器和 CMake。我们选择 Visual Studio Code 仅仅是因为它是一款跨平台编辑器（此外，它还自带一些出色的 CMake 支持功能，这些功能将在第 11 章中详细介绍）。
+为了确保贯穿全书的体验一致，我们将使用 Visual Studio Code 配合原生终端来学习代码示例，无论你使用的是 Windows、macOS 还是 Linux 系统。下文将概述如何安装 Visual Studio Code 并配置你的开发环境。如果你更倾向于使用其他编辑器，那也完全可以。跟随学习所必需的工具仅是一个 C/C++ 编译器和 CMake。我们选择 Visual Studio Code 仅仅是因为它是一款跨平台编辑器(此外，它还自带一些出色的 CMake 支持功能，这些功能将在第 11 章中详细介绍)。
 
-要安装 Visual Studio Code，请前往 \url{https://code.visualstudio.com/Download}。该页面提供了 Windows、Linux 和 macOS 的下载链接。请根据你选择的平台遵循相应的安装说明。在 Windows 上，请选择“用户安装程序”（User Installer）并按照安装向导的指示进行操作。
+要安装 Visual Studio Code，请前往 \url{https://code.visualstudio.com/Download}。该页面提供了 Windows、Linux 和 macOS 的下载链接。请根据你选择的平台遵循相应的安装说明。在 Windows 上，请选择“用户安装程序”(User Installer)并按照安装向导的指示进行操作。
 
-在 Linux 系统上，你可以下载 .deb 安装包并使用软件安装应用程序进行安装，或者下载 code-stable-...tar.gz 文件，并像我们之前解压 CMake 那样将其解压到 /opt 目录下（例如：\verb|sudo tar -C /opt -xzf code-stable-arm64-1702460949.tar.gz|）。解压完成后，通过再次更新你的 .bashrc 文件，将 /opt/VSCode-linux-/bin 添加到你的 PATH 环境变量中。
+在 Linux 系统上，你可以下载 .deb 安装包并使用软件安装应用程序进行安装，或者下载 code-stable-...tar.gz 文件，并像我们之前解压 CMake 那样将其解压到 /opt 目录下(例如：\verb|sudo tar -C /opt -xzf code-stable-arm64-1702460949.tar.gz|)。解压完成后，通过再次更新你的 .bashrc 文件，将 /opt/VSCode-linux-/bin 添加到你的 PATH 环境变量中。
 
-在 Mac 系统上，请下载 .zip 文件并解压，然后将 Visual Studio Code 应用程序拖拽到你的“应用程序”（Applications）文件夹中（这可以在访达 Finder 中完成）。
+在 Mac 系统上，请下载 .zip 文件并解压，然后将 Visual Studio Code 应用程序拖拽到你的“应用程序”(Applications)文件夹中(这可以在访达 Finder 中完成)。
 
-有一点需要特别说明：确保将 Visual Studio Code 添加到你的 PATH 环境变量中会非常有帮助，这样你就可以从命令行轻松地打开它（例如，在你的项目或工作区文件夹中使用 code . 命令）。在 Windows 上，这可以作为安装向导的一部分来完成；在 Linux 上，则通过更新 .bashrc 文件来实现。在 macOS 上，你可以直接在 Visual Studio Code 内部完成此操作。打开 Visual Studio Code，按 F1，或按 Shift + Cmd + P（macOS），或在 Windows/Linux 上按 Shift + Ctrl + P。或者，你也可以从菜单栏中点击“查看 (View) | 命令面板 (Command Palette)”。打开命令面板后，输入 shell。此时会显示“Shell Command: Install ‘code’ command in PATH”（外壳命令：在 PATH 中安装“code”命令）操作。一个弹窗会出现，提示 osascript 将对系统进行更改。输入你的用户密码确认此操作，然后打开一个终端实例，运行 code 命令来验证是否能成功启动 Visual Studio Code。
+有一点需要特别说明：确保将 Visual Studio Code 添加到你的 PATH 环境变量中会非常有帮助，这样你就可以从命令行轻松地打开它(例如，在你的项目或工作区文件夹中使用 code . 命令)。在 Windows 上，这可以作为安装向导的一部分来完成；在 Linux 上，则通过更新 .bashrc 文件来实现。在 macOS 上，你可以直接在 Visual Studio Code 内部完成此操作。打开 Visual Studio Code，按 F1，或按 Shift + Cmd + P(macOS)，或在 Windows/Linux 上按 Shift + Ctrl + P。或者，你也可以从菜单栏中点击“查看 (View) | 命令面板 (Command Palette)”。打开命令面板后，输入 shell。此时会显示“Shell Command: Install ‘code’ command in PATH”(外壳命令：在 PATH 中安装“code”命令)操作。一个弹窗会出现，提示 osascript 将对系统进行更改。输入你的用户密码确认此操作，然后打开一个终端实例，运行 code 命令来验证是否能成功启动 Visual Studio Code。
 
-一旦 Visual Studio Code 安装并成功运行，请在左侧边栏中导航到“扩展 (Extensions)”选项，并搜索 C/C++ extension pack（C/C++ 扩展包）。
+一旦 Visual Studio Code 安装并成功运行，请在左侧边栏中导航到“扩展 (Extensions)”选项，并搜索 C/C++ extension pack(C/C++ 扩展包)。
 
-\myGraphic{0.8}{content/part1/chapter1/images/28.png}{图 1.28：Visual Studio Code 中的扩展（Extensions）视图}
+\myGraphic{0.8}{content/part1/chapter1/images/28.png}{图 1.28：Visual Studio Code 中的扩展(Extensions)视图}
 
-C/C++ Extension Pack 扩展包自带了 C/C++ 扩展，它提供了 IntelliSense（智能代码补全）和调试功能。这个扩展包还包含了 CMake 语言支持以及 CMake Tools，后者是专为 Visual Studio Code 设计的 CMake 集成工具。
+C/C++ Extension Pack 扩展包自带了 C/C++ 扩展，它提供了 IntelliSense(智能代码补全)和调试功能。这个扩展包还包含了 CMake 语言支持以及 CMake Tools，后者是专为 Visual Studio Code 设计的 CMake 集成工具。
 
 现在我们已经安装好了 Visual Studio Code，就能保证在所有平台上进行开发时获得一致的体验啦。虽然使用 Visual Studio Code 完全是可选的，但我还是非常推荐你用它。在第 11 章中，我们会向你展示 CMake 和 Visual Studio Code 是如何完美互补、协同工作的。
 

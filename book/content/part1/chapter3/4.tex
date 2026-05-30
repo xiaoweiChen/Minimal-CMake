@@ -18,41 +18,41 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(CoolTimingLibrary)
 \end{cmake}
 
-总的来说，使用与所引用库相一致的名称是合理的，但能够灵活选择一个更友好的名称有时也很有用。例如，流行的测试库 Google Test（\url{https://github.com/google/googletest}）的顶层项目名称为 googletest-distribution，而其提供的依赖目标则是 gtest 和 gtest\_main。在我们的项目中，将该依赖项命名为 GoogleTest 既方便又有助于提高代码的可读性。
+总的来说，使用与所引用库相一致的名称是合理的，但能够灵活选择一个更友好的名称有时也很有用。例如，流行的测试库 Google Test(\url{https://github.com/google/googletest})的顶层项目名称为 googletest-distribution，而其提供的依赖目标则是 gtest 和 gtest\_main。在我们的项目中，将该依赖项命名为 GoogleTest 既方便又有助于提高代码的可读性。
 
-下一个参数 GIT\_REPOSITORY 用于指定代码的获取和下载地址。GIT\_REPOSITORY 只是其中一种选择；CMake 还提供了其他多种方式，包括 SVN\_REPOSITORY（Subversion）、HG\_REPOSITORY（Mercurial）以及 URL（ZIP 文件等）。对于开源项目而言，Git 无疑是最主流的选择，但你也可以使用 Git 之外的其他方式，包括但不限于上述列出的选项。
+下一个参数 GIT\_REPOSITORY 用于指定代码的获取和下载地址。GIT\_REPOSITORY 只是其中一种选择；CMake 还提供了其他多种方式，包括 SVN\_REPOSITORY(Subversion)、HG\_REPOSITORY(Mercurial)以及 URL(ZIP 文件等)。对于开源项目而言，Git 无疑是最主流的选择，但你也可以使用 Git 之外的其他方式，包括但不限于上述列出的选项。
 
 \begin{myNotice}{FetchContent 与 ExternalProject\_Add}
-在本书中，我们特意先讲解 FetchContent，再介绍 ExternalProject\_Add，因为前者在入门阶段更容易掌握（ExternalProject\_Add 同样是一个非常有用的命令，我们将在第6章中进行更详细的讨论）。
+在本书中，我们特意先讲解 FetchContent，再介绍 ExternalProject\_Add，因为前者在入门阶段更容易掌握(ExternalProject\_Add 同样是一个非常有用的命令，我们将在第6章中进行更详细的讨论)。
 
 需要注意的是，FetchContent 在内部实际上是建立在 ExternalProject\_Add 之上的，因此两者共享许多相同的配置选项。如果你想深入了解 FetchContent，建议首先查阅 \url{https://cmake.org/cmake/help/latest/module/FetchContent.html} ；同时，参考 \url{https://cmake.org/cmake/help/latest/module/ExternalProject.html} 也会大有裨益，该文档涵盖了下载方式、目录选项等 FetchContent 和 ExternalProject\_Add 共有的详细配置信息。
 \end{myNotice}
 
 \mySubsubsection{3.4.1}{使用来自 GitHub 的库}
 
-要获取上一小节中提到的 Git 仓库路径（即项目托管地址，本例中为 GitHub），请导航至项目页面（\url{https://github.com/pr0g/timer_lib}），然后点击页面右上角绿色的 Code 下拉按钮：
+要获取上一小节中提到的 Git 仓库路径(即项目托管地址，本例中为 GitHub)，请导航至项目页面(\url{https://github.com/pr0g/timer_lib})，然后点击页面右上角绿色的 Code 下拉按钮：
 
 \myGraphic{0.8}{content/part1/chapter3/images/1.png}{图 3.1：用于克隆仓库的 GitHub 界面}
 
-回到 FetchContent\_Declare 命令，在指定 GIT\_REPOSITORY 之后，我们紧接着使用 GIT\_TAG 参数。GIT\_TAG 非常灵活，支持多种不同的标识符。首先也是最常见的一种便是 Git 标签（即前述示例中所使用的标识符）。标签是 Git 提交的友好别名，通常用于标记项目的特定版本或发布版。要在 GitHub 上查看可用的 Git 标签，请在项目页面中点击屏幕中部区域的 Tags 选项：
+回到 FetchContent\_Declare 命令，在指定 GIT\_REPOSITORY 之后，我们紧接着使用 GIT\_TAG 参数。GIT\_TAG 非常灵活，支持多种不同的标识符。首先也是最常见的一种便是 Git 标签(即前述示例中所使用的标识符)。标签是 Git 提交的友好别名，通常用于标记项目的特定版本或发布版。要在 GitHub 上查看可用的 Git 标签，请在项目页面中点击屏幕中部区域的 Tags 选项：
 
 \myGraphic{0.8}{content/part1/chapter3/images/2.png}{图 3.2：GitHub 项目页面上的 Tags 链接}
 
-在该页面中，你将看到一个标签列表（见图 3.3）。通常，你只需记下最新的标签，并将其添加到 FetchContent 命令的 GIT\_TAG 参数之后即可。如果你需要依赖该库的某个特定版本，也可以浏览历史标签列表，从中选择你所需的版本：
+在该页面中，你将看到一个标签列表(见图 3.3)。通常，你只需记下最新的标签，并将其添加到 FetchContent 命令的 GIT\_TAG 参数之后即可。如果你需要依赖该库的某个特定版本，也可以浏览历史标签列表，从中选择你所需的版本：
 
 \myGraphic{0.8}{content/part1/chapter3/images/3.png}{图 3.3：GitHub 标签列表视图}
 
-如果你担心某个 Git 标签将来可能会被删除（这种情况有时确实会发生），你可以改用该标签所指向的提交哈希值，并在 FetchContent\_Declare 命令中的哈希值后添加注释，标明其对应的标签：
+如果你担心某个 Git 标签将来可能会被删除(这种情况有时确实会发生)，你可以改用该标签所指向的提交哈希值，并在 FetchContent\_Declare 命令中的哈希值后添加注释，标明其对应的标签：
 
 \begin{shell}
 GIT_TAG 2d7217 # v1.0
 \end{shell}
 
-如果没有合适的标签可用，次优选择是引用特定的提交哈希值。从图 3.3 中我们可以看到，列出的提交哈希值为 2d72171（请记住，标签只是提交的友好别名）。如果我们想获取最新的提交，可以在 GitHub 项目页面上点击屏幕中右侧的 Commits 链接来查找：
+如果没有合适的标签可用，次优选择是引用特定的提交哈希值。从图 3.3 中我们可以看到，列出的提交哈希值为 2d72171(请记住，标签只是提交的友好别名)。如果我们想获取最新的提交，可以在 GitHub 项目页面上点击屏幕中右侧的 Commits 链接来查找：
 
 \myGraphic{0.8}{content/part1/chapter3/images/4.png}{图 3.4：GitHub 项目页面上的 Commits 链接}
 
-这将按时间顺序列出所有提交，最新的提交显示在最前面。点击复制图标（图 3.5）即可将完整的提交 SHA（哈希值）复制到剪贴板（如果你不了解这是什么也不必担心；它只是该提交的唯一标识符）：
+这将按时间顺序列出所有提交，最新的提交显示在最前面。点击复制图标(图 3.5)即可将完整的提交 SHA(哈希值)复制到剪贴板(如果你不了解这是什么也不必担心；它只是该提交的唯一标识符)：
 
 \myGraphic{0.8}{content/part1/chapter3/images/5.png}{图 3.5：GitHub 复制提交 SHA 的界面}
 
@@ -68,19 +68,19 @@ FetchContent_Declare(
 
 \mySubsubsection{3.4.2}{使用分支名称}
 
-GIT\_TAG 还可以接受另一种类型的参数，即依赖项的分支名称。如果完全省略 GIT\_TAG，CMake 将默认采用分支行为，尝试查找名为 master 的分支（如今大多数开源项目已弃用该名称，转而使用本书中贯穿始终的 main，或 trunk）。
+GIT\_TAG 还可以接受另一种类型的参数，即依赖项的分支名称。如果完全省略 GIT\_TAG，CMake 将默认采用分支行为，尝试查找名为 master 的分支(如今大多数开源项目已弃用该名称，转而使用本书中贯穿始终的 main，或 trunk)。
 
 通常不建议使用分支名称，因为这会导致你无法维持项目历史的精确快照。假设你的项目依赖于 timer\_lib 的 main 分支，而该库正处于活跃开发中；那么六个月后，当你想回溯到项目的某个早期提交并重新构建时，代码极有可能编译失败。这是因为此时拉取的是 timer\_lib 的最新版本，而非六个月前的那个版本。
 
-这会带来极大的麻烦。根据依赖项变更的频率，你可能很难确定当时项目究竟使用的是哪个提交。当然，在极少数情况下，将 GIT\_TAG 设为分支名称也是合理的。例如，在开发分支上工作时，临时将 GIT\_TAG 指向某个分支可以更快地获取依赖项的最新更改（从而省去每隔几天手动更新提交 SHA 的麻烦）。
+这会带来极大的麻烦。根据依赖项变更的频率，你可能很难确定当时项目究竟使用的是哪个提交。当然，在极少数情况下，将 GIT\_TAG 设为分支名称也是合理的。例如，在开发分支上工作时，临时将 GIT\_TAG 指向某个分支可以更快地获取依赖项的最新更改(从而省去每隔几天手动更新提交 SHA 的麻烦)。
 
-但务必牢记：当将改动合并回主分支时（无论是通过变基 rebase 还是压缩 squash），一定要将 GIT\_TAG 固定为具体的提交哈希值或标签，以确保构建的可靠性和可复现性。等到将来不可避免地需要使用 git bisect 排查棘手 bug 时，你会感谢自己当初做了这个决定。
+但务必牢记：当将改动合并回主分支时(无论是通过变基 rebase 还是压缩 squash)，一定要将 GIT\_TAG 固定为具体的提交哈希值或标签，以确保构建的可靠性和可复现性。等到将来不可避免地需要使用 git bisect 排查棘手 bug 时，你会感谢自己当初做了这个决定。
 
 \mySubsubsection{3.4.3}{通过 FetchContent 使用本地库}
 
 在讨论如何使用通过 FetchContent 引入的依赖项之前，还有一种非常实用的协作方式值得介绍。如果你同时在开发一个应用程序和一个与之紧密关联的库，那么在对该库进行小幅增量修改时，要保持应用程序同步可能会非常繁琐。你不得不先提交更改、推送到远程仓库，然后再回到应用程序项目中重新拉取这些更新。
 
-更优的做法是：让 FetchContent 直接指向本地的源代码目录，而不是从远程下载依赖并将其存储在本地（即 build/\_deps 文件夹中）。这可以通过设置 SOURCE\_DIR 参数来实现。
+更优的做法是：让 FetchContent 直接指向本地的源代码目录，而不是从远程下载依赖并将其存储在本地(即 build/\_deps 文件夹中)。这可以通过设置 SOURCE\_DIR 参数来实现。
 
 我们可以这样编写：
 
@@ -109,21 +109,21 @@ FetchContent_Declare(
   SOURCE_DIR ../../../../timer-lib)
 \end{cmake}
 
-请注意，这里我们使用了四个 ../，因为该路径是相对于项目的构建目录（CMAKE\_CURRENT\_BINARY\_DIR）而非源码目录（CMAKE\_CURRENT\_SOURCE\_DIR）的。也就是说，我们的基准路径实际上是 ch3/part-1/build，而不是 ch3/part-1。当然，如果你更习惯基于源码目录来定位，也可以写成 \verb|${CMAKE_CURRENT_SOURCE_DIR}/../../../timer-lib|。如果计算相对路径比较麻烦，作为让项目先跑起来的临时方案，直接使用绝对路径也完全没问题。
+请注意，这里我们使用了四个 ../，因为该路径是相对于项目的构建目录(CMAKE\_CURRENT\_BINARY\_DIR)而非源码目录(CMAKE\_CURRENT\_SOURCE\_DIR)的。也就是说，我们的基准路径实际上是 ch3/part-1/build，而不是 ch3/part-1。当然，如果你更习惯基于源码目录来定位，也可以写成 \verb|${CMAKE_CURRENT_SOURCE_DIR}/../../../timer-lib|。如果计算相对路径比较麻烦，作为让项目先跑起来的临时方案，直接使用绝对路径也完全没问题。
 
-需要强调的是，这种做法主要是为了开发时的临时便利，不应将其提交到主分支。但在对已拆分为独立项目的功能进行快速迭代调试时，这种方式尤为实用。另外值得注意的是，SOURCE\_DIR 还可以与下载方式（如 GIT\_REPOSITORY）结合使用，用于覆盖源代码默认的下载存储位置。
+需要强调的是，这种做法主要是为了开发时的临时便利，不应将其提交到主分支。但在对已拆分为独立项目的功能进行快速迭代调试时，这种方式尤为实用。另外值得注意的是，SOURCE\_DIR 还可以与下载方式(如 GIT\_REPOSITORY)结合使用，用于覆盖源代码默认的下载存储位置。
 
 \mySubsubsection{3.4.4}{使依赖项可用}
 
-既然我们已经介绍了如何获取依赖项的源码（通过 FetchContent\_Declare），接下来就可以指示 CMake 将其添加到项目中，并使该依赖项处于可用状态：
+既然我们已经介绍了如何获取依赖项的源码(通过 FetchContent\_Declare)，接下来就可以指示 CMake 将其添加到项目中，并使该依赖项处于可用状态：
 
 \begin{cmake}
 FetchContent_MakeAvailable(timer_lib)
 \end{cmake}
 
-FetchContent\_MakeAvailable 会使得依赖项的内容在 CMakeLists.txt 的后续部分中可用。CMake 官方文档将这一过程称为“填充”（populating），但你可以简单地将其理解为“添加”或“引入”。执行该命令后，CMake 不仅会使依赖项中定义的目标（targets）可用，还会提供一系列该项目特有的变量。通常我们最关心的是那些被引入的目标（在本例中即 timer\_lib），但正如前文所述，我们也可能借此引入了其他希望使用的 CMake 工具脚本。
+FetchContent\_MakeAvailable 会使得依赖项的内容在 CMakeLists.txt 的后续部分中可用。CMake 官方文档将这一过程称为“填充”(populating)，但你可以简单地将其理解为“添加”或“引入”。执行该命令后，CMake 不仅会使依赖项中定义的目标(targets)可用，还会提供一系列该项目特有的变量。通常我们最关心的是那些被引入的目标(在本例中即 timer\_lib)，但正如前文所述，我们也可能借此引入了其他希望使用的 CMake 工具脚本。
 
-你可以在一条 FetchContent\_MakeAvailable 命令中同时列出多个依赖项（以空格分隔），但必须确保所有的 FetchContent\_Declare 语句都出现在调用 FetchContent\_MakeAvailable 之前：
+你可以在一条 FetchContent\_MakeAvailable 命令中同时列出多个依赖项(以空格分隔)，但必须确保所有的 FetchContent\_Declare 语句都出现在调用 FetchContent\_MakeAvailable 之前：
 
 \begin{cmake}
 FetchContent_Declare(
@@ -135,7 +135,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(LibraryA LibraryB)
 \end{cmake}
 
-需要注意的是，FetchContent\_MakeAvailable 实际上是对多个底层 CMake 命令（如 FetchContent\_GetProperties、FetchContent\_Populate 等）的封装抽象。这些底层命令提供了对依赖项更细粒度的控制，但在绝大多数情况下并不需要用到它们。通常来说，FetchContent\_MakeAvailable 已经完全够用，而且使用起来更加简洁。CMake 官方文档也建议优先使用 FetchContent\_MakeAvailable，除非有充分的理由才去使用那些底层命令。
+需要注意的是，FetchContent\_MakeAvailable 实际上是对多个底层 CMake 命令(如 FetchContent\_GetProperties、FetchContent\_Populate 等)的封装抽象。这些底层命令提供了对依赖项更细粒度的控制，但在绝大多数情况下并不需要用到它们。通常来说，FetchContent\_MakeAvailable 已经完全够用，而且使用起来更加简洁。CMake 官方文档也建议优先使用 FetchContent\_MakeAvailable，除非有充分的理由才去使用那些底层命令。
 
 \mySubsubsection{3.4.5}{链接到依赖项}
 
@@ -145,9 +145,9 @@ FetchContent_MakeAvailable(LibraryA LibraryB)
 target_link_libraries(${PROJECT_NAME} PRIVATE timer_lib)
 \end{cmake}
 
-当如上代码片段所示与 CMake 目标（target）配合使用时，target\_link\_libraries 是一个看似简单实则功能强大的命令。CMake 在背后为我们处理了大量工作。由于我们所依赖的库本身也使用 CMake 构建，它已经预先定义好了头文件包含路径以及库文件的位置。这听起来似乎微不足道，但如果手动配置这些内容，将是一项繁琐且极易出错的工作。
+当如上代码片段所示与 CMake 目标(target)配合使用时，target\_link\_libraries 是一个看似简单实则功能强大的命令。CMake 在背后为我们处理了大量工作。由于我们所依赖的库本身也使用 CMake 构建，它已经预先定义好了头文件包含路径以及库文件的位置。这听起来似乎微不足道，但如果手动配置这些内容，将是一项繁琐且极易出错的工作。
 
-如果我们依赖的是一个在 CMake 之外构建的库（且未使用查找模块，该主题将在第7章中讨论），我们就必须手动指定包含路径、库文件路径以及库文件本身，具体方式如下：
+如果我们依赖的是一个在 CMake 之外构建的库(且未使用查找模块，该主题将在第7章中讨论)，我们就必须手动指定包含路径、库文件路径以及库文件本身，具体方式如下：
 
 \begin{cmake}
 target_include_directories(
@@ -161,11 +161,11 @@ target_link_directories(
 target_link_libraries(${PROJECT_NAME} PRIVATE timer_lib)
 \end{cmake}
 
-前面的示例中省略了一些细节，但核心思想是一致的。如果你访问本书的 GitHub 仓库（\url{https://github.com/PacktPublishing/MinimalCMake}）并导航至 ch3/part-3，就可以看到完整的示例（该示例同时支持 x86\_64 和 arm64 架构；若要覆盖默认架构，可在配置时设置 MC\_ARCH 变量）。
+前面的示例中省略了一些细节，但核心思想是一致的。如果你访问本书的 GitHub 仓库(\url{https://github.com/PacktPublishing/MinimalCMake})并导航至 ch3/part-3，就可以看到完整的示例(该示例同时支持 x86\_64 和 arm64 架构；若要覆盖默认架构，可在配置时设置 MC\_ARCH 变量)。
 
-这种手动指定路径的方式有时是必要的（尤其是当依赖库不使用 CMake，且为其创建查找模块文件相对于实际需求来说开销过大时）。然而，单独构建这些库并逐一更新各个库文件不仅令人厌烦，而且当你有大量依赖项并需要频繁更新时，这种方式很难扩展。
+这种手动指定路径的方式有时是必要的(尤其是当依赖库不使用 CMake，且为其创建查找模块文件相对于实际需求来说开销过大时)。然而，单独构建这些库并逐一更新各个库文件不仅令人厌烦，而且当你有大量依赖项并需要频繁更新时，这种方式很难扩展。
 
-ch3/part-4 中还提供了另一个示例，展示了如何使用 add\_subdirectory（在从 ch3/part-4 配置项目之前，需要先导航到 ch3/part-4/third-party 目录并运行 \verb|git clone https://github.com/pr0g/timer_lib.git| 来下载该库；详情请参阅 ch3/part-4/README.md）。这种方法的优势在于可以再次利用 CMake 目标（从而自动获取所有包含目录和库路径），但它也存在本章开头提到的问题，即其他项目的代码会混入我们的源代码树中。
+ch3/part-4 中还提供了另一个示例，展示了如何使用 add\_subdirectory(在从 ch3/part-4 配置项目之前，需要先导航到 ch3/part-4/third-party 目录并运行 \verb|git clone https://github.com/pr0g/timer_lib.git| 来下载该库；详情请参阅 ch3/part-4/README.md)。这种方法的优势在于可以再次利用 CMake 目标(从而自动获取所有包含目录和库路径)，但它也存在本章开头提到的问题，即其他项目的代码会混入我们的源代码树中。
 
 在本章的剩余部分，我们将继续使用 FetchContent 方法。现在 timer\_lib 已被添加到 target\_link\_libraries 中，我们可以开始在项目中使用这个依赖项了。
 

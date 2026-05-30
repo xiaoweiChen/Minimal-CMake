@@ -13,7 +13,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE timer_lib)
 
 我们将要引入的库是一个名为 timer\_lib 的跨平台计时器库。借助 timer\_lib，我们的“生命游戏”应用程序将能够自动运行，无需用户每次手动按下回车键来推进到下一状态。
 
-上述代码片段摘自本书 GitHub 仓库中的 ch3/part-1/CMakeLists.txt 文件，它紧接在第2章中所讲解的 CMake 命令之后（参见 ch2/part-3/CMakeLists.txt）。接下来，我们将逐一解析其中的每条命令。
+上述代码片段摘自本书 GitHub 仓库中的 ch3/part-1/CMakeLists.txt 文件，它紧接在第2章中所讲解的 CMake 命令之后(参见 ch2/part-3/CMakeLists.txt)。接下来，我们将逐一解析其中的每条命令。
 
 \mySubsubsection{3.3.1}{包含其他 CMake 代码}
 
@@ -36,9 +36,9 @@ macOS：\verb|/Applications/CMake.app/Contents/share/cmake-3.28/Modules|
 Linux：\verb|/opt/cmake-3.28.1-linux-aarch64/share/cmake-3.28/Modules|
 \end{itemize}
 
-上述路径与第1章“入门”中我们安装 CMake 的位置一致。在 Windows 和 macOS 上，路径通常只会因 CMake 版本不同而有所差异。而在 Linux 上，路径可能会因 CMake 的安装方式不同而有较大差别（例如，如果使用 apt 等包管理器安装 CMake，安装位置很可能是 /usr/share/cmake-<version>/Modules）。
+上述路径与第1章“入门”中我们安装 CMake 的位置一致。在 Windows 和 macOS 上，路径通常只会因 CMake 版本不同而有所差异。而在 Linux 上，路径可能会因 CMake 的安装方式不同而有较大差别(例如，如果使用 apt 等包管理器安装 CMake，安装位置很可能是 /usr/share/cmake-<version>/Modules)。
 
-CMake 会自动在 Modules/ 文件夹中搜索这些默认模块（由 CMake 开发者维护）。我们也可以使用 include 命令来引入自定义的 CMake 文件。例如，我们可以编写一个简单的 CMake 函数来列出所有 CMake 变量。让我们创建一个名为 CMakeHelpers.cmake 的新文件，并将以下命令作为一个函数添加进去：
+CMake 会自动在 Modules/ 文件夹中搜索这些默认模块(由 CMake 开发者维护)。我们也可以使用 include 命令来引入自定义的 CMake 文件。例如，我们可以编写一个简单的 CMake 函数来列出所有 CMake 变量。让我们创建一个名为 CMakeHelpers.cmake 的新文件，并将以下命令作为一个函数添加进去：
 
 \begin{shell}
 cd ch3/part-1
@@ -58,9 +58,9 @@ endfunction()
 
 目前不必纠结于该函数的具体实现。这只是一个示例，旨在展示如何将实用的 CMake 功能提取出来，以便在 CMakeLists.txt 文件中复用。
 
-现在，我们可以在 ch3/part-1/CMakeLists.txt 中 project 命令之后的任意位置添加 include(CMakeHelpers.cmake)，并在脚本末尾调用 list\_cmake\_variables()。完成上述修改后，在 ch3/part-1 目录下运行 cmake -B build，即可在终端中看到所有 CMake 变量的输出（如果你不想自己动手修改，可以直接查看 ch3/part-2，其中包含了该功能的完整可用示例）。
+现在，我们可以在 ch3/part-1/CMakeLists.txt 中 project 命令之后的任意位置添加 include(CMakeHelpers.cmake)，并在脚本末尾调用 list\_cmake\_variables()。完成上述修改后，在 ch3/part-1 目录下运行 cmake -B build，即可在终端中看到所有 CMake 变量的输出(如果你不想自己动手修改，可以直接查看 ch3/part-2，其中包含了该功能的完整可用示例)。
 
-该命令的输出内容非常繁杂，因此不建议默认开启。此外，其排序方式也有些特殊，采用的是区分大小写的排序规则（例如大写字母 Z 会排在小写字母 a 之前）。不过，偶尔启用这类调试功能，有助于我们更深入地理解 CMake 在后台的运行机制：
+该命令的输出内容非常繁杂，因此不建议默认开启。此外，其排序方式也有些特殊，采用的是区分大小写的排序规则(例如大写字母 Z 会排在小写字母 a 之前)。不过，偶尔启用这类调试功能，有助于我们更深入地理解 CMake 在后台的运行机制：
 
 \begin{cmake}
 ...
@@ -70,7 +70,7 @@ include(CMakeHelpers.cmake)
 list_cmake_variables()
 \end{cmake}
 
-你可能会注意到，我们的 include 调用与 FetchContent 的 include 调用之间存在一个区别：我们必须指定包含扩展名的完整文件名（即使用 include(CMakeHelpers.cmake) 而非 include(CMakeHelpers)）。这是因为当省略 .cmake 扩展名时，CMake 不会直接查找文件，而是会去查找模块。模块本身与我们的示例文件并无二致，唯一的区别在于模块可以在 CMAKE\_MODULE\_PATH 指定的路径中被找到。
+你可能会注意到，我们的 include 调用与 FetchContent 的 include 调用之间存在一个区别：我们必须指定包含扩展名的完整文件名(即使用 include(CMakeHelpers.cmake) 而非 include(CMakeHelpers))。这是因为当省略 .cmake 扩展名时，CMake 不会直接查找文件，而是会去查找模块。模块本身与我们的示例文件并无二致，唯一的区别在于模块可以在 CMAKE\_MODULE\_PATH 指定的路径中被找到。
 
 为了快速验证这一点，我们可以在调用 include 之前添加以下代码：
 

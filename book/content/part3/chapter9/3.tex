@@ -12,7 +12,7 @@
     \-- tests.cpp
 \end{shell}
 
-采用这种设置的话，用户就需要手动进入子文件夹，然后运行标准的 CMake 配置和构建命令。这个测试项目会通过 FetchContent 配合使用相对路径（SOURCE\_DIR）来链接顶层应用程序。
+采用这种设置的话，用户就需要手动进入子文件夹，然后运行标准的 CMake 配置和构建命令。这个测试项目会通过 FetchContent 配合使用相对路径(SOURCE\_DIR)来链接顶层应用程序。
 
 另一种选择是保留前面的目录布局，但在启用某个测试选项时，使用 add\_subdirectory 来引入 tests 子文件夹。由于调用 add\_subdirectory 时该库已经在作用域内，嵌套的 CMakeLists.txt 文件就可以直接链接到它。如果库足够小的话，甚至可以完全省略 tests 文件夹，直接把测试可执行文件的配置写在根目录的 CMakeLists.txt 文件里。
 
@@ -28,7 +28,7 @@
 option(MC_ARRAY_BUILD_TESTING "Enable testing" OFF)
 \end{cmake}
 
-请注意，我们使用了 MC\_ARRAY 前缀，以降低与其他项目发生命名冲突的可能性。同时，我们将其默认值设为 OFF（即布尔值 false 的 CMake 常量；我们也可以使用 0、NO 或 FALSE，但在当前上下文中，OFF 的含义最为清晰。更多信息请参阅 CMake 官方文档:\url{https://cmake.org/cmake/help/latest/command/if.html#constant}。这样做是为了遵循良好的开发规范，防止下游用户在忘记自行禁用 MC\_ARRAY\_BUILD\_TESTING 时，无意中构建了测试程序。
+请注意，我们使用了 MC\_ARRAY 前缀，以降低与其他项目发生命名冲突的可能性。同时，我们将其默认值设为 OFF(即布尔值 false 的 CMake 常量；我们也可以使用 0、NO 或 FALSE，但在当前上下文中，OFF 的含义最为清晰。更多信息请参阅 CMake 官方文档:\url{https://cmake.org/cmake/help/latest/command/if.html#constant}。这样做是为了遵循良好的开发规范，防止下游用户在忘记自行禁用 MC\_ARRAY\_BUILD\_TESTING 时，无意中构建了测试程序。
 
 接着，在 CMakeLists.txt 文件的底部，我们会检查 MC\_ARRAY\_BUILD\_TESTING 选项是否被定义，仅当该选项生效时，才会引入 CTest 模块：
 
@@ -56,9 +56,9 @@ target_sources(
     \-- array.test.c
 \end{shell}
 
-命名方式完全一致，只是在文件名和扩展名之间插入了 .test。对于单元测试来说，这是一种常见的做法，它最大的优势在于让测试代码非常容易找到。众所周知，测试是一种极其宝贵的文档形式，其中包含了大量关于如何使用特定类型的示例。通过将实现代码和测试代码放在一起，维护和理解代码会变得更加轻松。将测试作为文档的另一个好处是，当代码发生变更时，测试更有可能被及时更新，因为如果不这样做，就会导致测试失败或无法编译（当然，前提是你得定期构建并运行它们）。
+命名方式完全一致，只是在文件名和扩展名之间插入了 .test。对于单元测试来说，这是一种常见的做法，它最大的优势在于让测试代码非常容易找到。众所周知，测试是一种极其宝贵的文档形式，其中包含了大量关于如何使用特定类型的示例。通过将实现代码和测试代码放在一起，维护和理解代码会变得更加轻松。将测试作为文档的另一个好处是，当代码发生变更时，测试更有可能被及时更新，因为如果不这样做，就会导致测试失败或无法编译(当然，前提是你得定期构建并运行它们)。
 
-前面提到的这种方法非常适合那些测试与类型存在一对一映射关系的单元测试，但对于更高层次的集成测试就不太适用了。在后者的情况下，通常建议维护一个专门的测试文件夹（可以放在项目根目录，也可以按功能划分到不同的目录中）。无论你最终决定采用哪种方式，最重要的是一定要有测试，不管它们放在哪里。
+前面提到的这种方法非常适合那些测试与类型存在一对一映射关系的单元测试，但对于更高层次的集成测试就不太适用了。在后者的情况下，通常建议维护一个专门的测试文件夹(可以放在项目根目录，也可以按功能划分到不同的目录中)。无论你最终决定采用哪种方式，最重要的是一定要有测试，不管它们放在哪里。
 
 接下来，我们将新的测试应用程序同时链接到 unity 和我们的 dynamic-array 库，并设置我们需要的目标编译特性：
 
@@ -77,13 +77,13 @@ add_test(
   COMMAND dynamic-array-test)
 \end{cmake}
 
-这条命令将我们新建的 dynamic-array-test 可执行文件注册到 CTest 中，这样 CTest 就能调用它并报告结果了（这本质上意味着我们可以使用 ctest 来运行它）。
+这条命令将我们新建的 dynamic-array-test 可执行文件注册到 CTest 中，这样 CTest 就能调用它并报告结果了(这本质上意味着我们可以使用 ctest 来运行它)。
 
 第一个参数 NAME 允许我们为测试提供一个名称；这就是在运行 ctest 时输出内容中显示的名字。下一个参数 COMMAND 是要运行的测试。在我们的例子中，这是一个可执行目标，所以我们直接传入测试可执行文件的目标名称即可。不过正如我们稍后会看到的，这里也可以是许多其他不同的命令。
 
-简单提一下，有一个我们没有包含的命令是 enable\_testing()。你可能会在其他示例中看到它，但从技术上讲它是多余的，因为 include(CTest) 命令会自动调用 enable\_testing()（不过在某些情况下确实需要用到它，比如当把测试拆分到不同文件并使用 add\_subdirectory 时，具体可以参见第11章“辅助工具与后续步骤”中的示例）。
+简单提一下，有一个我们没有包含的命令是 enable\_testing()。你可能会在其他示例中看到它，但从技术上讲它是多余的，因为 include(CTest) 命令会自动调用 enable\_testing()(不过在某些情况下确实需要用到它，比如当把测试拆分到不同文件并使用 add\_subdirectory 时，具体可以参见第11章“辅助工具与后续步骤”中的示例)。
 
-要查看完整的示例，请参考 ch9/part-1/lib/array/CMakeLists.txt。建议使用 Visual Studio Code 的“File: Compare Active File With...”（文件：将活动文件与...进行比较）功能，将其与 ch8/part-5/lib/array/CMakeLists.txt 进行对比，这样能更直观地看出两者的区别。
+要查看完整的示例，请参考 ch9/part-1/lib/array/CMakeLists.txt。建议使用 Visual Studio Code 的“File: Compare Active File With...”(文件：将活动文件与...进行比较)功能，将其与 ch8/part-5/lib/array/CMakeLists.txt 进行对比，这样能更直观地看出两者的区别。
 
 \mySubsubsection{9.3.2}{运行测试}
 
@@ -95,9 +95,9 @@ cmake --build build/test
 ctest --test-dir build/test-C Debug
 \end{shell}
 
-前两条命令我们之前已经以各种形式见过很多次了，它们的作用是配置并构建我们的应用程序和测试（我们已经更新了 CMakePresets.json，添加了一个新的 "test" 预设，并将 MC\_ARRAY\_BUILD\_TESTING 设置为 ON）。
+前两条命令我们之前已经以各种形式见过很多次了，它们的作用是配置并构建我们的应用程序和测试(我们已经更新了 CMakePresets.json，添加了一个新的 "test" 预设，并将 MC\_ARRAY\_BUILD\_TESTING 设置为 ON)。
 
-搞定了这些之后，我们来简单过一下 ctest 命令。第一个参数是 -{}-test-dir，我们用它来指定包含测试的构建目录（这样就省去了先进入 build 文件夹再运行 ctest 的麻烦）。下一个参数 -C（即 -{}-build-config 的缩写）允许我们指定要测试的配置。之所以需要这个参数，是因为我们使用的是 "Ninja Multi-Config" 生成器；如果我们使用的是单配置生成器，构建文件夹里就已经通过 CMAKE\_BUILD\_TYPE 定义好了构建类型，那么 -C 参数就可以省略了。
+搞定了这些之后，我们来简单过一下 ctest 命令。第一个参数是 -{}-test-dir，我们用它来指定包含测试的构建目录(这样就省去了先进入 build 文件夹再运行 ctest 的麻烦)。下一个参数 -C(即 -{}-build-config 的缩写)允许我们指定要测试的配置。之所以需要这个参数，是因为我们使用的是 "Ninja Multi-Config" 生成器；如果我们使用的是单配置生成器，构建文件夹里就已经通过 CMAKE\_BUILD\_TYPE 定义好了构建类型，那么 -C 参数就可以省略了。
 
 执行上述命令后，会产生如下输出：
 
@@ -117,9 +117,9 @@ Total Test time (real) = 0.17 sec
 ./build/test/Debug/dynamic-array-test
 \end{shell}
 
-对于简单的使用场景来说，直接运行可能已经足够了。但是，ctest 提供了一个更一致的接口，这让测试命令能够在不同的平台上保持通用（可移植）。当我们想要把几种不同类型的测试整合到一个命令里统一运行时，ctest 的优势就会真正显现出来。
+对于简单的使用场景来说，直接运行可能已经足够了。但是，ctest 提供了一个更一致的接口，这让测试命令能够在不同的平台上保持通用(可移植)。当我们想要把几种不同类型的测试整合到一个命令里统一运行时，ctest 的优势就会真正显现出来。
 
-另外，传递给 ctest 的一个非常有用的参数是 -{}-verbose（详细输出）选项。它会显示来自测试的额外输出信息（在下面的例子中，这些输出内容将与我们直接运行测试可执行文件时看到的一致）：
+另外，传递给 ctest 的一个非常有用的参数是 -{}-verbose(详细输出)选项。它会显示来自测试的额外输出信息(在下面的例子中，这些输出内容将与我们直接运行测试可执行文件时看到的一致)：
 
 \begin{shell}
 ctest --test-dir build -C Debug --verbose
@@ -134,7 +134,7 @@ ctest --test-dir build -C Debug --output-on-failure
 ctest 命令确实拥有令人眼花缭乱的众多选项，并非所有选项我们都能在此一一涵盖。若要深入了解不同的参数和配置选项，请查阅 CMake 官方文档(\url{https://
 cmake.org/cmake/help/latest/manual/ctest.1.html})获取更多信息。
 
-我们已经了解了如何为一些现有的库添加单元测试，并学习了如何使用 CTest 来调用它们。接下来，我们将转向另一个极端，看看为 Game of Life 应用程序添加端到端（end-to-end）测试的示例。
+我们已经了解了如何为一些现有的库添加单元测试，并学习了如何使用 CTest 来调用它们。接下来，我们将转向另一个极端，看看为 Game of Life 应用程序添加端到端(end-to-end)测试的示例。
 
 
 

@@ -1,6 +1,6 @@
 在结束本节之前，让我们对程序做一个小改进：优化当前生命游戏实现中的更新逻辑性能。
 
-实现生命游戏时有一个容易被忽视的细节：我们不能在读取棋盘状态的同时直接修改它。如果边读边改，当处理到下一行时，当前行的单元格状态已经被改变，这将导致模拟结果出错。在 ch2/part-2 的实现中（提醒：可访问 \url{https://github.com/PacktPublishing/Minimal-CMake} 获取代码），我们采用的方法是复制整个棋盘，在 update\_board 函数（参见 ch2/part-2/main.c 第 72 行）中从副本读取数据，再将计算结果写回原始棋盘。这种做法虽然可行，但当大多数单元格状态并未改变时，全量复制就显得十分浪费。
+实现生命游戏时有一个容易被忽视的细节：我们不能在读取棋盘状态的同时直接修改它。如果边读边改，当处理到下一行时，当前行的单元格状态已经被改变，这将导致模拟结果出错。在 ch2/part-2 的实现中(提醒：可访问 \url{https://github.com/PacktPublishing/Minimal-CMake} 获取代码)，我们采用的方法是复制整个棋盘，在 update\_board 函数(参见 ch2/part-2/main.c 第 72 行)中从副本读取数据，再将计算结果写回原始棋盘。这种做法虽然可行，但当大多数单元格状态并未改变时，全量复制就显得十分浪费。
 
 更优的策略是：仅记录发生变化的单元格，待全部计算完成后再统一写回原始棋盘。这样，我们只需为实际发生变化的单元格分配内存，而无需复制整个棋盘，从而显著提升效率。
 
@@ -16,11 +16,11 @@
 target_sources(${PROJECT_NAME} PRIVATE main.c array/array.c)
 \end{cmake}
 
-完成此修改后，只需再次运行 cmake -{}-build build 即可（无需重新配置）。
+完成此修改后，只需再次运行 cmake -{}-build build 即可(无需重新配置)。
 
 \mySubsubsection{2.6.2}{忘记添加文件}
 
-了解以下情况很有帮助：如果我们没有在 CMakeLists.txt 中添加 array.c，却在代码中使用了 array 的相关功能并尝试编译（运行 cmake -{}-build build），编译阶段虽然能够顺利通过，但随后就会遇到大家都“深恶痛绝”的问题——链接错误。以下输出便展示了这一情况：
+了解以下情况很有帮助：如果我们没有在 CMakeLists.txt 中添加 array.c，却在代码中使用了 array 的相关功能并尝试编译(运行 cmake -{}-build build)，编译阶段虽然能够顺利通过，但随后就会遇到大家都“深恶痛绝”的问题——链接错误。以下输出便展示了这一情况：
 
 \begin{shell}
 ld: Undefined symbols:
@@ -35,28 +35,28 @@ ld: Undefined symbols:
     _update_board in main.c.o
 \end{shell}
 
-这是因为链接器找不到所列函数（例如 \_array\_size）的实现。对应的目标文件（在 macOS/Linux 上为 array.c.o，在 Windows 上为 array.c.obj 或 array.obj）并未生成。如果你使用的是 Ninja Multi-Config 生成器，可以前往 build/CMakeFiles/minimal-cmake\_game-of-life.dir/Debug 目录查看这些文件是否存在；其他生成器也会将其放置在类似的路径下。
+这是因为链接器找不到所列函数(例如 \_array\_size)的实现。对应的目标文件(在 macOS/Linux 上为 array.c.o，在 Windows 上为 array.c.obj 或 array.obj)并未生成。如果你使用的是 Ninja Multi-Config 生成器，可以前往 build/CMakeFiles/minimal-cmake\_game-of-life.dir/Debug 目录查看这些文件是否存在；其他生成器也会将其放置在类似的路径下。
 
 这绝对是使用 CMake 时最容易踩的早期坑之一：创建了源文件，却忘记将其添加到 CMakeLists.txt 中。
 
 \mySubsubsection{2.6.3}{到底该不该用 GLOB}
 
-此时，有必要提及一个在 CMake 使用中经常被讨论的话题：是应该像前面的例子那样显式列出需要构建的文件，还是使用 GLOB 技术（即通过搜索）自动收集目录树中的所有源文件。与软件工程和计算机科学中的许多问题一样，这两种方法各有利弊。在某些特定场景下，使用 GLOB 可能更为简单快捷。其用法大致如下：
+此时，有必要提及一个在 CMake 使用中经常被讨论的话题：是应该像前面的例子那样显式列出需要构建的文件，还是使用 GLOB 技术(即通过搜索)自动收集目录树中的所有源文件。与软件工程和计算机科学中的许多问题一样，这两种方法各有利弊。在某些特定场景下，使用 GLOB 可能更为简单快捷。其用法大致如下：
 
 \begin{cmake}
 file(GLOB sources CONFIGURE_DEPENDS *.c)
 target_sources(foobar PRIVATE ${sources})
 \end{cmake}
 
-这种方式在你的特定环境和项目中或许行之有效，但也伴随着一系列风险。在 CMake 3.12 引入 CONFIGURE\_DEPENDS 之前，如果你在未重新配置的情况下添加了新的源文件（例如从版本控制系统拉取了最新代码），就会出现问题：此时直接运行 cmake -{}-build build 会导致构建失败。虽然指定 CONFIGURE\_DEPENDS 可以规避这一问题，但并不能保证它与所有生成器兼容，而且在大型项目中还可能引发性能问题。
+这种方式在你的特定环境和项目中或许行之有效，但也伴随着一系列风险。在 CMake 3.12 引入 CONFIGURE\_DEPENDS 之前，如果你在未重新配置的情况下添加了新的源文件(例如从版本控制系统拉取了最新代码)，就会出现问题：此时直接运行 cmake -{}-build build 会导致构建失败。虽然指定 CONFIGURE\_DEPENDS 可以规避这一问题，但并不能保证它与所有生成器兼容，而且在大型项目中还可能引发性能问题。
 
 因此，CMake 官方维护者依然建议显式指定需要构建的源文件，本书也将全程遵循这一最佳实践。这样做不仅能降低误构建无关文件的风险，而且对 CMakeLists.txt 的修改也便于在版本控制中进行追踪。尽管前文提到的链接错误在初遇时令人沮丧，但你很快就能适应，添加新文件的操作也会逐渐变得得心应手。
 
-在将新的 array.c 文件添加完毕后，我们便可以修改 update 函数以应用新逻辑，从而提升代码性能（此外，ch2/part-3 中提供了一个更为有趣的棋盘初始配置，也值得一看）。
+在将新的 array.c 文件添加完毕后，我们便可以修改 update 函数以应用新逻辑，从而提升代码性能(此外，ch2/part-3 中提供了一个更为有趣的棋盘初始配置，也值得一看)。
 
 \mySubsubsection{2.6.4}{在 target\_sources 中引用接口文件}
 
-最后值得一提的是 array.h 的处理方式。由于我们在 main.c 中是以相对路径的方式包含该头文件（即使用 \#include "array/array.h" 而非 \#include ），因此无需在 CMakeLists.txt 中显式指定任何包含目录（这一特性在后续涉及库的章节中将显得尤为重要）。不过，如果你使用的生成器会生成可在外部工具（如 Visual Studio 或 Xcode 等集成开发环境）中打开的项目文件或解决方案文件，那么你可以通过以下方式将 array.h 添加到 target\_sources 中：
+最后值得一提的是 array.h 的处理方式。由于我们在 main.c 中是以相对路径的方式包含该头文件(即使用 \#include "array/array.h" 而非 \#include )，因此无需在 CMakeLists.txt 中显式指定任何包含目录(这一特性在后续涉及库的章节中将显得尤为重要)。不过，如果你使用的生成器会生成可在外部工具(如 Visual Studio 或 Xcode 等集成开发环境)中打开的项目文件或解决方案文件，那么你可以通过以下方式将 array.h 添加到 target\_sources 中：
 
 \begin{cmake}
 target_sources(

@@ -1,5 +1,5 @@
 
-在引入依赖项时，我们通常希望自定义具体构建哪些内容。最常见的例子之一就是控制是否构建单元测试。大多数库都会提供一个选项来控制测试的构建，其默认值可能为开启或关闭（我们将在第4章中对此进行更详细的讨论）。
+在引入依赖项时，我们通常希望自定义具体构建哪些内容。最常见的例子之一就是控制是否构建单元测试。大多数库都会提供一个选项来控制测试的构建，其默认值可能为开启或关闭(我们将在第4章中对此进行更详细的讨论)。
 
 为了更深入地理解这一点，让我们继续完善示例项目——即第2章中介绍的生命游戏实现。
 
@@ -20,13 +20,13 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(timer_lib as-c-math)
 \end{cmake}
 
-我们可以访问 \url{https://github.com/pr0g/as-c-math/blob/main/CMakeLists.txt} ，快速浏览文件中的 add\_library 命令（我们将在第4章中详细了解该命令），以找到需要在 target\_link\_libraries 中链接的目标名称。在本例中，目标名称即为项目名称，这采用了我们在第2章中讨论过的技术（使用 \verb|${PROJECT_NAME}| CMake 变量）。现在让我们添加该依赖项，以确保正确链接：
+我们可以访问 \url{https://github.com/pr0g/as-c-math/blob/main/CMakeLists.txt} ，快速浏览文件中的 add\_library 命令(我们将在第4章中详细了解该命令)，以找到需要在 target\_link\_libraries 中链接的目标名称。在本例中，目标名称即为项目名称，这采用了我们在第2章中讨论过的技术(使用 \verb|${PROJECT_NAME}| CMake 变量)。现在让我们添加该依赖项，以确保正确链接：
 
 \begin{cmake}
 target_link_libraries(${PROJECT_NAME} PRIVATE timer_lib as-c-math)
 \end{cmake}
 
-在进行其他操作之前，让我们先构建项目，检查编译和链接是否正确。如果你导航到 ch3/part-5，可以看到包含上述更改的项目版本。只需运行 cmake -B build（可选择你喜欢的生成器；我们将继续使用 Ninja Multi-Config），然后运行 cmake -{}-build build：
+在进行其他操作之前，让我们先构建项目，检查编译和链接是否正确。如果你导航到 ch3/part-5，可以看到包含上述更改的项目版本。只需运行 cmake -B build(可选择你喜欢的生成器；我们将继续使用 Ninja Multi-Config)，然后运行 cmake -{}-build build：
 
 \begin{shell}
 cmake -B build -G "Ninja Multi-Config"
@@ -41,7 +41,7 @@ cmake --build build
 
 看起来我们无意中构建了 as-c-math 的单元测试。如果你导航到 build/\_deps/as-c-math-build/Debug 并运行 as-c-math-test，确实会看到测试被执行了。在我们这个场景中，这是一种资源浪费，因为我们不太可能对该库进行修改，而且理应假设其测试套件已经通过。
 
-好消息是，我们可以在 FetchContent\_Declare 命令之后立即禁用这一行为。如果我们查看 as-c-math 的 CMakeLists.txt 文件（该文件已被下载到 build/\_deps/as-c-math-src 中），在文件顶部可以看到如下命令：
+好消息是，我们可以在 FetchContent\_Declare 命令之后立即禁用这一行为。如果我们查看 as-c-math 的 CMakeLists.txt 文件(该文件已被下载到 build/\_deps/as-c-math-src 中)，在文件顶部可以看到如下命令：
 
 \begin{cmake}
 option(AS_MATH_ENABLE_TEST "Enable testing" ON)
@@ -79,9 +79,9 @@ FetchContent_MakeAvailable(timer_lib as-c-math)
 set(AS_MATH_ENABLE_TEST ON CACHE BOOL "Enable testing")
 \end{cmake}
 
-这段代码的作用是将变量添加到 CMake 缓存中（存储在 build/CMakeCache.txt 文件里）。缓存会记录大量设置和变量，这样 CMake 就无需在每次运行时重新计算它们。此外，它还允许用户通过 CMake GUI 或 ccmake（一个用于手动编辑缓存变量的命令行工具，仅适用于 macOS 和 Linux）来修改这些变量。
+这段代码的作用是将变量添加到 CMake 缓存中(存储在 build/CMakeCache.txt 文件里)。缓存会记录大量设置和变量，这样 CMake 就无需在每次运行时重新计算它们。此外，它还允许用户通过 CMake GUI 或 ccmake(一个用于手动编辑缓存变量的命令行工具，仅适用于 macOS 和 Linux)来修改这些变量。
 
-当我们覆盖一个变量时，首先需要传入变量名（AS\_MATH\_ENABLE\_TEST），然后是值（OFF），接着传入 CACHE 关键字以指示该值应在缓存中进行更新。为了更清楚地说明这一点，如果我们保持 ch3/part5 中的状态不变并查看 CMakeCache.txt，将会看到如下内容：
+当我们覆盖一个变量时，首先需要传入变量名(AS\_MATH\_ENABLE\_TEST)，然后是值(OFF)，接着传入 CACHE 关键字以指示该值应在缓存中进行更新。为了更清楚地说明这一点，如果我们保持 ch3/part5 中的状态不变并查看 CMakeCache.txt，将会看到如下内容：
 
 \begin{cmake}
 //Enable coverage
@@ -90,17 +90,17 @@ AS_MATH_ENABLE_COVERAGE:BOOL=OFF
 AS_MATH_ENABLE_TEST:BOOL=ON
 \end{cmake}
 
-这些条目列在“EXTERNAL cache entries”（外部缓存条目）部分下。如果我们现在仅在 CMakeLists.txt 文件中添加 \verb|set(AS_MATH_ENABLE_TEST OFF)|，虽然测试会被禁用，但缓存中仍会残留之前的值。根据 AS\_MATH\_ENABLE\_TEST 在 CMakeLists.txt 中定义的作用域不同，这可能会引发问题。
+这些条目列在“EXTERNAL cache entries”(外部缓存条目)部分下。如果我们现在仅在 CMakeLists.txt 文件中添加 \verb|set(AS_MATH_ENABLE_TEST OFF)|，虽然测试会被禁用，但缓存中仍会残留之前的值。根据 AS\_MATH\_ENABLE\_TEST 在 CMakeLists.txt 中定义的作用域不同，这可能会引发问题。
 
-另外需要注意的是，如果你在进行全新配置时仅在 CMakeLists.txt 中添加 set(AS\_MATH\_ENABLE\_TEST OFF)，该值会阻止变量被写入缓存。这种不一致性可能导致新旧构建之间出现难以排查的诡异问题，因此最好避免这种做法。这也意味着该值永远无法通过命令行进行覆盖（例如，即使你想临时启用测试，传递 \verb|cmake -B build -D AS_MATH_ENABLE_TEST=ON| 也不会生效）。
+另外需要注意的是，如果你在进行全新配置时仅在 CMakeLists.txt 中添加 set(AS\_MATH\_ENABLE\_TEST OFF)，该值会阻止变量被写入缓存。这种不一致性可能导致新旧构建之间出现难以排查的诡异问题，因此最好避免这种做法。这也意味着该值永远无法通过命令行进行覆盖(例如，即使你想临时启用测试，传递 \verb|cmake -B build -D AS_MATH_ENABLE_TEST=ON| 也不会生效)。
 
-最后两个参数（BOOL 和 "Enable testing"）是 CMake 缓存变量所必需的。如果不提供这些参数，CMake 将会报错：
+最后两个参数(BOOL 和 "Enable testing")是 CMake 缓存变量所必需的。如果不提供这些参数，CMake 将会报错：
 
 \begin{shell}
 set given invalid arguments for CACHE mode: missing type and docstring
 \end{shell}
 
-如前所述，类型参数指明了要存储的值种类（在本例中，option 对应的是 BOOL），而文档字符串则描述了该变量的用途。这两个参数都是为了改善变量在 CMake GUI 和 ccmake 中的显示效果及编辑体验。
+如前所述，类型参数指明了要存储的值种类(在本例中，option 对应的是 BOOL)，而文档字符串则描述了该变量的用途。这两个参数都是为了改善变量在 CMake GUI 和 ccmake 中的显示效果及编辑体验。
 
 当使用上述完整形式的 set 命令后，再次查询 build/CMakeCache.txt 时，我们可以看到 as-c-math 相关的变量已更新为如下形式：
 

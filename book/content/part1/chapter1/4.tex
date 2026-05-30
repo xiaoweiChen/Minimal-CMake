@@ -4,14 +4,14 @@
 
 \begin{enumerate}
 \item
-在桌面上点击“显示应用程序”，然后打开终端（Terminal）。
+在桌面上点击“显示应用程序”，然后打开终端(Terminal)。
 
 \myGraphic{0.8}{content/part1/chapter1/images/21.png}{图 1.21：Ubuntu 的“显示应用程序”菜单选项}
 
 \item
-运行 \verb|sudo apt update|，然后执行 \verb|sudo apt install build-essential|（你的 Ubuntu 版本可能已经预装了这个软件包，但检查一下总没坏处）。
+运行 \verb|sudo apt update|，然后执行 \verb|sudo apt install build-essential|(你的 Ubuntu 版本可能已经预装了这个软件包，但检查一下总没坏处)。
 
-\myGraphic{0.8}{content/part1/chapter1/images/22.png}{图 1.22：在终端（Terminal）中安装 build-essential}
+\myGraphic{0.8}{content/part1/chapter1/images/22.png}{图 1.22：在终端(Terminal)中安装 build-essential}
 
 \item
 运行 \verb|gcc --version| 命令，来确认编译器能否被找到并且工作正常。
@@ -23,10 +23,10 @@ gcc (Ubuntu 11.4.0-1ubuntu1~22.04) 11.4.0
 ...
 \end{shell}
 
-\myGraphic{0.8}{content/part1/chapter1/images/23.png}{图 1.23：在终端（Terminal）中运行 gcc -{}-version}
+\myGraphic{0.8}{content/part1/chapter1/images/23.png}{图 1.23：在终端(Terminal)中运行 gcc -{}-version}
 
 \item
-接下来，我们需要安装 CMake。虽然可以通过包管理器（例如 apt）进行安装，但为了指定确切的版本，我们将直接在此处进行操作。请前往 \url{https://cmake.org/download/} 并向下滚动，找到“Binary distributions（二进制发行版）”部分。根据你的系统架构，下载 Linux x86\_64 (Intel) (cmake-3.28.1-linux-x86\_64.tar.gz) 或 Linux aarch64 (ARM) (cmake-3.28.1-linux-aarch64.tar.gz)。
+接下来，我们需要安装 CMake。虽然可以通过包管理器(例如 apt)进行安装，但为了指定确切的版本，我们将直接在此处进行操作。请前往 \url{https://cmake.org/download/} 并向下滚动，找到“Binary distributions(二进制发行版)”部分。根据你的系统架构，下载 Linux x86\_64 (Intel) (cmake-3.28.1-linux-x86\_64.tar.gz) 或 Linux aarch64 (ARM) (cmake-3.28.1-linux-aarch64.tar.gz)。
 
 
 \item
@@ -39,7 +39,7 @@ sudo tar -C /opt -xzf cmake-3.28.1-linux-aarch64.tar.gz
 当然，把文件解压到本地文件夹，然后更新 PATH 环境变量指向其中的 bin 目录，也是完全合理的做法。不过，安装到 /opt 目录也是一种很常见的操作方式。
 
 \item
-或者，你也可以直接双击那个 tar.gz 文件，然后使用归档管理器（Archive Manager）的“提取”选项来解压：
+或者，你也可以直接双击那个 tar.gz 文件，然后使用归档管理器(Archive Manager)的“提取”选项来解压：
 
 \begin{itemize}
 \item
@@ -49,12 +49,12 @@ sudo tar -C /opt -xzf cmake-3.28.1-linux-aarch64.tar.gz
 接着，再次点击右上角的“提取 (Extract)”按钮即可。
 \end{itemize}
 
-\myGraphic{0.8}{content/part1/chapter1/images/24.png}{图 1.24：Ubuntu 归档管理器（Archive Manager）的提取对话框}
+\myGraphic{0.8}{content/part1/chapter1/images/24.png}{图 1.24：Ubuntu 归档管理器(Archive Manager)的提取对话框}
 
 \item
-进入你的主目录（执行 \verb|cd ~|），然后输入 \verb|nano .bashrc| 打开文件。
+进入你的主目录(执行 \verb|cd ~|)，然后输入 \verb|nano .bashrc| 打开文件。
 
-\myGraphic{0.8}{content/part1/chapter1/images/25.png}{图 1.25：在终端（Terminal）中使用 nano 打开 .bashrc}
+\myGraphic{0.8}{content/part1/chapter1/images/25.png}{图 1.25：在终端(Terminal)中使用 nano 打开 .bashrc}
 
 \item
 在 /opt 目录下，找到你刚才解压出来的文件夹中的 bin 子目录，然后用下面这行代码把它添加到你的 PATH 环境变量中：
@@ -63,17 +63,17 @@ sudo tar -C /opt -xzf cmake-3.28.1-linux-aarch64.tar.gz
 PATH="/opt/cmake-3.28.1-linux-aarch64/bin":"$PATH"
 \end{shell}
 
-（具体架构可能因你的情况而异，比如可能是 cmake-3.28.1-linux-x86\_64 而不是 cmake-3.28.1-linux-aarch64。）
+(具体架构可能因你的情况而异，比如可能是 cmake-3.28.1-linux-x86\_64 而不是 cmake-3.28.1-linux-aarch64。)
 
-\myGraphic{0.8}{content/part1/chapter1/images/26.png}{图 1.26：在终端（Terminal）里使用 nano 修改 .bashrc}
+\myGraphic{0.8}{content/part1/chapter1/images/26.png}{图 1.26：在终端(Terminal)里使用 nano 修改 .bashrc}
 
 \item
-完成后，保存文件并退出 nano（按下 Ctrl+O 保存，再按 Ctrl+X 退出）。接着运行 source .bashrc，这样就能重新加载 .bashrc 文件，并在当前的终端会话中更新 PATH 环境变量啦。
+完成后，保存文件并退出 nano(按下 Ctrl+O 保存，再按 Ctrl+X 退出)。接着运行 source .bashrc，这样就能重新加载 .bashrc 文件，并在当前的终端会话中更新 PATH 环境变量啦。
 
 \item
 最后，输入 cmake 并按下回车键，确认一切是否如预期般正常运行。你应该会看到以下提示：
 
-\myGraphic{0.8}{content/part1/chapter1/images/27.png}{图 1.27：在终端（Terminal）中运行 cmake}
+\myGraphic{0.8}{content/part1/chapter1/images/27.png}{图 1.27：在终端(Terminal)中运行 cmake}
 
 \item
 最后一步，运行 \verb|sudo apt-get install libgles2-mesa-dev|，以确保你拥有运行本书后续部分示例所需的依赖项。

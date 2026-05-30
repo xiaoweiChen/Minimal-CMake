@@ -8,25 +8,25 @@
 find_package(SDL2 CONFIG REQUIRED)
 \end{cmake}
 
-find\_package 命令是一个极其有用的工具，能帮我们把外部依赖引入到项目中。在上面展示的例子中，第一个参数是要查找的依赖名称（在我们的例子中是 SDL2）。这个依赖的名称是通过两种方式之一定义的，这也与我们指定的第二个参数 CONFIG 密切相关。
+find\_package 命令是一个极其有用的工具，能帮我们把外部依赖引入到项目中。在上面展示的例子中，第一个参数是要查找的依赖名称(在我们的例子中是 SDL2)。这个依赖的名称是通过两种方式之一定义的，这也与我们指定的第二个参数 CONFIG 密切相关。
 
 \mySubsubsection{6.4.1}{CMake 搜索模式}
 
-find\_package 命令可以在两种搜索模式下运行：Config 模式（配置模式）或 Module 模式（模块模式）。我们将依次来看看这两种模式，先从我们最常使用的 Config 模式开始。
+find\_package 命令可以在两种搜索模式下运行：Config 模式(配置模式)或 Module 模式(模块模式)。我们将依次来看看这两种模式，先从我们最常使用的 Config 模式开始。
 
 \mySamllsectionNoContent{配置模式}
 
-我们可以把 Config 模式（配置模式）看作是 CMake 搜索依赖包的“原生”方式。当某个依赖项本身也是使用 CMake 构建并安装的，就应该使用这种模式。作为安装流程的一部分，CMake 会生成一个名为 <package-name>-config.cmake 或 <PackageName>Config.cmake 的文件，而这正是 CMake 在搜索时会寻找的目标。这个文件包含了使用该库所需的所有相关信息（比如编译产物的存放位置、头文件包含路径等等）。
+我们可以把 Config 模式(配置模式)看作是 CMake 搜索依赖包的“原生”方式。当某个依赖项本身也是使用 CMake 构建并安装的，就应该使用这种模式。作为安装流程的一部分，CMake 会生成一个名为 <package-name>-config.cmake 或 <PackageName>Config.cmake 的文件，而这正是 CMake 在搜索时会寻找的目标。这个文件包含了使用该库所需的所有相关信息(比如编译产物的存放位置、头文件包含路径等等)。
 
 如果你想看看为 SDL 2 生成的这个文件长什么样，可以在构建并安装完 SDL 2 后，前往 ch6/part-1/third-party/install/lib/cmake/SDL2/SDL2Config.cmake 查看。暂时不用太纠结于文件里的具体内容；因为 SDL 2 是一个相当复杂的依赖项，所以里面的逻辑比较多。我们目前只需要理解这个文件的存在以及它为什么是必需的就可以了。等到后面我们安装自己的库时，会再更详细地一步步拆解其中的细节。
 
 \mySamllsectionNoContent{模块模式}
 
-find\_package 运行的第二种搜索模式叫做 Module 模式（模块模式）。在这种模式下，CMake 不会去查找配置文件，而是会去寻找一个名为 Find<PackageName>.cmake 的文件。CMake 会在几个默认的位置（记录在 CMAKE\_MODULE\_PATH 中）搜索这些文件。如果我们的 Find<PackageName>.cmake 文件存放在其他位置，也可以手动向 CMAKE\_MODULE\_PATH 添加更多的搜索路径。
+find\_package 运行的第二种搜索模式叫做 Module 模式(模块模式)。在这种模式下，CMake 不会去查找配置文件，而是会去寻找一个名为 Find<PackageName>.cmake 的文件。CMake 会在几个默认的位置(记录在 CMAKE\_MODULE\_PATH 中)搜索这些文件。如果我们的 Find<PackageName>.cmake 文件存放在其他位置，也可以手动向 CMAKE\_MODULE\_PATH 添加更多的搜索路径。
 
 Find<PackageName>.cmake 文件通常是手工编写的，而不是由 CMake 自动生成的。如果我们身处一个普遍使用 CMake 构建库的生态系统中，并且自己也是用 CMake 来构建库或可执行程序，那么我们基本不需要去操心 Module 模式。
 
-不过，Module 模式有一个巨大的优势，那就是能够让我们将那些没有使用 CMake 构建的库集成到项目中。Find<PackageName>.cmake 文件就像是 CMake 与其他构建系统之间的一座桥梁。编写一个 find 模块文件通常比把一个依赖项移植到 CMake 要容易得多（尤其是当你对这个依赖项没什么控制权的时候）。但对于我们目前要做的事情来说，基本上可以避开这种模式。我们会在第七章《为你的库添加安装支持》中展示一个简化版的此类脚本示例。不过，想要让这种模块文件完全具备跨平台移植性，需要付出大量的精力。相比之下，直接让 CMake 为我们生成配置文件要简单得多，而且这样我们就不必同时维护 CMakeLists.txt 和 Find<PackageName>.cmake 两个文件了，从而避免了这两个文件不同步的风险。
+不过，Module 模式有一个巨大的优势，那就是能够让我们将那些没有使用 CMake 构建的库集成到项目中。Find<PackageName>.cmake 文件就像是 CMake 与其他构建系统之间的一座桥梁。编写一个 find 模块文件通常比把一个依赖项移植到 CMake 要容易得多(尤其是当你对这个依赖项没什么控制权的时候)。但对于我们目前要做的事情来说，基本上可以避开这种模式。我们会在第七章《为你的库添加安装支持》中展示一个简化版的此类脚本示例。不过，想要让这种模块文件完全具备跨平台移植性，需要付出大量的精力。相比之下，直接让 CMake 为我们生成配置文件要简单得多，而且这样我们就不必同时维护 CMakeLists.txt 和 Find<PackageName>.cmake 两个文件了，从而避免了这两个文件不同步的风险。
 
 \mySubsubsection{6.4.2}{回到 findpackage}
 
@@ -36,7 +36,7 @@ Find<PackageName>.cmake 文件通常是手工编写的，而不是由 CMake 自�
 find_package(SDL2 CONFIG REQUIRED)
 \end{cmake}
 
-通过显式地指定 CONFIG，我们是在告诉 find\_package 命令：只去查找配置文件（Config files），如果找不到对应的依赖项，不要退回到 Module 模式。这样做有助于确保我们找到的正是我们想要的那个特定依赖。
+通过显式地指定 CONFIG，我们是在告诉 find\_package 命令：只去查找配置文件(Config files)，如果找不到对应的依赖项，不要退回到 Module 模式。这样做有助于确保我们找到的正是我们想要的那个特定依赖。
 
 第三个参数 REQUIRED 则是告诉 CMake：如果找不到 SDL2，就直接停止处理当前的 CMakeLists.txt 文件。这主要是为了确保我们能得到更清晰的报错信息，避免在配置无效的状态下继续运行下去。
 
@@ -48,11 +48,11 @@ target_link_libraries(
   timer_lib mc-gol SDL2::SDL2 SDL2::SDL2main ...)
 \end{cmake}
 
-你可能注意到的一个区别是，这里多了一个前缀以及两个冒号（SDL2::）。这在 CMake 中被称为命名空间，主要用来避免应用程序和库之间出现命名冲突。在这种情况下，它也被用作一种约定俗成的标记，用来强调我们依赖的这个目标是一个“导入目标”（imported target）。
+你可能注意到的一个区别是，这里多了一个前缀以及两个冒号(SDL2::)。这在 CMake 中被称为命名空间，主要用来避免应用程序和库之间出现命名冲突。在这种情况下，它也被用作一种约定俗成的标记，用来强调我们依赖的这个目标是一个“导入目标”(imported target)。
 
-所谓导入目标，指的是那些不在当前项目中构建的目标。这个目标来自于一个已经编译好的外部项目，然后被我们引入到了当前的构建流程中。幸运的是，find\_package 命令会在幕后帮我们自动搞定这一切；我们只需要记住在链接时使用 SDL2::SDL2，而不是光秃秃的 SDL2 就行了（另外，因为我们现在是在创建可执行程序，而不仅仅是把 SDL2 链接到另一个库里，所以我们还需要加上 SDL2::SDL2main）。这种命名约定非常实用，能让我们一眼看出 target\_link\_libraries 命令中哪些库是外部的（即导入的），哪些不是。
+所谓导入目标，指的是那些不在当前项目中构建的目标。这个目标来自于一个已经编译好的外部项目，然后被我们引入到了当前的构建流程中。幸运的是，find\_package 命令会在幕后帮我们自动搞定这一切；我们只需要记住在链接时使用 SDL2::SDL2，而不是光秃秃的 SDL2 就行了(另外，因为我们现在是在创建可执行程序，而不仅仅是把 SDL2 链接到另一个库里，所以我们还需要加上 SDL2::SDL2main)。这种命名约定非常实用，能让我们一眼看出 target\_link\_libraries 命令中哪些库是外部的(即导入的)，哪些不是。
 
-为了确保在 Windows 上也能正常运行，我们还需要做最后一处改动。由于 SDL2 默认是作为动态链接库（shared library）来构建的，所以我们需要把 SDL2 的 DLL 文件（SDL2.dll 或 SDL2d.dll）复制到与我们的应用程序相同的目录下。我们可以采用和之前处理 mc\_gol.dll 完全一样的方法，使用下面这个函数来实现：
+为了确保在 Windows 上也能正常运行，我们还需要做最后一处改动。由于 SDL2 默认是作为动态链接库(shared library)来构建的，所以我们需要把 SDL2 的 DLL 文件(SDL2.dll 或 SDL2d.dll)复制到与我们的应用程序相同的目录下。我们可以采用和之前处理 mc\_gol.dll 完全一样的方法，使用下面这个函数来实现：
 
 \begin{cmake}
 # copy SDL2.dll to the same folder as the executable
@@ -87,7 +87,7 @@ any of the following names:
   Add the installation prefix of "SDL2" to CMAKE_PREFIX_PATH or set "SDL2_DIR" to a directory containing one of the above files. If "SDL2" provides a separate development package or SDK, be sure it has been installed.
 \end{shell}
 
-这其实是一件好事，因为它明确告诉我们：CMake 确实没能找到我们在本章开头安装的那个库。如果直接运行 cmake -B build 居然成功了，那反而意味着 CMake 从某个我们可能并不知晓的其他位置找到了 SDL 2。比如在 macOS 上就发生过这种情况，CMake 在 /opt/homebrew/lib/cmake/SDL2 里找到了 SDL 2，而那个其实是作为 ffmpeg（一个跨平台的音视频录制、转换和流媒体工具）的依赖项被顺带安装的。
+这其实是一件好事，因为它明确告诉我们：CMake 确实没能找到我们在本章开头安装的那个库。如果直接运行 cmake -B build 居然成功了，那反而意味着 CMake 从某个我们可能并不知晓的其他位置找到了 SDL 2。比如在 macOS 上就发生过这种情况，CMake 在 /opt/homebrew/lib/cmake/SDL2 里找到了 SDL 2，而那个其实是作为 ffmpeg(一个跨平台的音视频录制、转换和流媒体工具)的依赖项被顺带安装的。
 
 软件测试圈里有一句非常实用的建议：一定要亲眼看到它失败一次。因为只有先看到了报错，我们才能确切地知道接下来的修改是否真的解决了问题。否则，如果稀里糊涂地跑通了，我们无法保证不是其他因素在起作用。为了验证 CMake 确实是从我们指定的安装位置找到了 SDL 2，我们可以给 find\_package 传递几个额外的参数来进行严格限制：
 
@@ -103,7 +103,7 @@ find_package(
 
 这些选项会阻止 CMake 在 SDL 2 的任何默认位置进行搜索。虽然这样写稍微有点繁琐，但在排查棘手的依赖项问题时，这种方法会非常有用。
 
-另外还有一个值得检查的地方，就是该库对应的 CMake 缓存变量（在这个例子中是 SDL2\_DIR），它会显示具体是在哪个文件夹里找到的依赖项（对我们来说，这里应该显示的是 /path/to/minimal-cmake/ch6/part-1/third-party/install/lib/cmake/SDL2）。你可以通过打开 ch6/part-1/app/build/CMakeCache.txt 文件并搜索 SDL2\_DIR（或者更通用的 \_DIR）来查看，也可以在 CMake GUI 界面中检查，或者直接运行 cmake -L  快速列出所有的 CMake 缓存变量。（另外提一句，也可以使用 ccmake  在终端里查看和编辑缓存变量，不过正如第3章中所提到的，这个工具仅在 macOS 和 Linux 上可用。）
+另外还有一个值得检查的地方，就是该库对应的 CMake 缓存变量(在这个例子中是 SDL2\_DIR)，它会显示具体是在哪个文件夹里找到的依赖项(对我们来说，这里应该显示的是 /path/to/minimal-cmake/ch6/part-1/third-party/install/lib/cmake/SDL2)。你可以通过打开 ch6/part-1/app/build/CMakeCache.txt 文件并搜索 SDL2\_DIR(或者更通用的 \_DIR)来查看，也可以在 CMake GUI 界面中检查，或者直接运行 cmake -L  快速列出所有的 CMake 缓存变量。(另外提一句，也可以使用 ccmake  在终端里查看和编辑缓存变量，不过正如第3章中所提到的，这个工具仅在 macOS 和 Linux 上可用。)
 
 \mySubsubsection{6.4.4}{提供库的具体位置}
 
@@ -115,7 +115,7 @@ cmake -B build -DCMAKE_PREFIX_PATH=../third-party/install
 
 现在，CMake 就能顺利找到我们在上一步安装的那个库了。
 
-在早期的 CMake 版本中，CMAKE\_PREFIX\_PATH 必须提供一个绝对路径才行。当时为了解决这个问题，大家通常会用一些小技巧：比如在 macOS 和 Linux 系统上使用 \verb|$(pwd)|，或者在 Windows 系统上使用 \%cd\%（来动态获取当前的绝对路径）。
+在早期的 CMake 版本中，CMAKE\_PREFIX\_PATH 必须提供一个绝对路径才行。当时为了解决这个问题，大家通常会用一些小技巧：比如在 macOS 和 Linux 系统上使用 \verb|$(pwd)|，或者在 Windows 系统上使用 \%cd\%(来动态获取当前的绝对路径)。
 
 \begin{shell}
 # macOS/Linux
@@ -124,9 +124,9 @@ cmake -B build -DCMAKE_PREFIX_PATH=../third-party/install
 -DCMAKE_PREFIX_PATH=%cd%\..\third-party\install
 \end{shell}
 
-不过，只要你用的是 CMake 3.28 及以上版本，就不再需要这么麻烦了（当然，如果你还在使用旧版本的 CMake，并且在用 CMAKE\_PREFIX\_PATH 找库时遇到了问题，可以回头参考一下上面的方法）。
+不过，只要你用的是 CMake 3.28 及以上版本，就不再需要这么麻烦了(当然，如果你还在使用旧版本的 CMake，并且在用 CMAKE\_PREFIX\_PATH 找库时遇到了问题，可以回头参考一下上面的方法)。
 
-搞定这些之后，我们只需要执行构建命令（cmake -{}-build build），就可以启动我们最新版的“生命游戏”了。大家可能会注意到，应用程序的名字已经改成了 minimal-cmake\_game-of-life\_window，这是因为借助 SDL 的帮助，我们已经不再局限于在控制台/终端里显示模拟画面，而是升级成了一个拥有完整窗口的桌面应用程序。如果你想亲自动手跑起来看看效果，完整的操作命令如下：
+搞定这些之后，我们只需要执行构建命令(cmake -{}-build build)，就可以启动我们最新版的“生命游戏”了。大家可能会注意到，应用程序的名字已经改成了 minimal-cmake\_game-of-life\_window，这是因为借助 SDL 的帮助，我们已经不再局限于在控制台/终端里显示模拟画面，而是升级成了一个拥有完整窗口的桌面应用程序。如果你想亲自动手跑起来看看效果，完整的操作命令如下：
 
 \begin{shell}
 cd ch6/part-1/third-party
@@ -136,7 +136,7 @@ cmake -B build -DCMAKE_PREFIX_PATH=../third-party/install
 cmake --build build
 \end{shell}
 
-everything.sh（或者 Windows 上的 everything.bat）脚本里的内容，大致上就是下面这些命令的展开：
+everything.sh(或者 Windows 上的 everything.bat)脚本里的内容，大致上就是下面这些命令的展开：
 
 \begin{shell}
 git clone https://github.com/libsdl-org/SDL.git --branch release-
@@ -153,13 +153,13 @@ cmake --install build-sdl --config Release
 
 图 6.1：使用 SDL 2 呈现的“生命游戏”窗口化运行效果
 
-如果在执行上述步骤时遇到了问题，首先要检查的就是网络连接。因为在配置（configure）阶段，CMake 需要下载 SDL 2，如果没有联网，这一步就会失败。这个报错可能不会特别直观，所以在运行这些示例时请务必留意这一点。（如果你使用的是 Linux 系统，还要确保你的电脑上安装了 libgles2-mesa-dev 这个依赖项。虽然第1章里提到过，但很容易被忽略。安装它的话，只需在终端中运行 \verb|sudo apt-get install libgles2-mesa-dev| 即可。）
+如果在执行上述步骤时遇到了问题，首先要检查的就是网络连接。因为在配置(configure)阶段，CMake 需要下载 SDL 2，如果没有联网，这一步就会失败。这个报错可能不会特别直观，所以在运行这些示例时请务必留意这一点。(如果你使用的是 Linux 系统，还要确保你的电脑上安装了 libgles2-mesa-dev 这个依赖项。虽然第1章里提到过，但很容易被忽略。安装它的话，只需在终端中运行 \verb|sudo apt-get install libgles2-mesa-dev| 即可。)
 
-为了显示我们的“生命游戏”程序，所做的改动都集中在 main.c 文件中。从 CMake 的角度来看，这些代码细节其实并不是特别重要，不过如果有感兴趣的小伙伴，我可以简单介绍一下：我们首先做了一些初始化设置（调用了 SDL\_CreateWindow 和 SDL\_CreateRenderer）。然后像之前一样初始化游戏面板，并进入主循环，在主循环中我们会不断轮询 SDL 的事件队列，接着执行更新逻辑。这里我们用 SDL\_RenderClear 来清空屏幕，用 SDL\_RenderFillRect 来绘制面板上的细胞格子，最后用 SDL\_RenderPresent 刷新显示画面。当捕获到退出事件时（比如点击了窗口角落的关闭按钮，或者在终端里按下了 Ctrl + C），应用程序就会退出，并清理掉最开始分配的那些资源。
+为了显示我们的“生命游戏”程序，所做的改动都集中在 main.c 文件中。从 CMake 的角度来看，这些代码细节其实并不是特别重要，不过如果有感兴趣的小伙伴，我可以简单介绍一下：我们首先做了一些初始化设置(调用了 SDL\_CreateWindow 和 SDL\_CreateRenderer)。然后像之前一样初始化游戏面板，并进入主循环，在主循环中我们会不断轮询 SDL 的事件队列，接着执行更新逻辑。这里我们用 SDL\_RenderClear 来清空屏幕，用 SDL\_RenderFillRect 来绘制面板上的细胞格子，最后用 SDL\_RenderPresent 刷新显示画面。当捕获到退出事件时(比如点击了窗口角落的关闭按钮，或者在终端里按下了 Ctrl + C)，应用程序就会退出，并清理掉最开始分配的那些资源。
 
 \mySubsubsection{6.4.5}{CMakePreset 的改进}
 
-如果不提一下如何利用 app 文件夹里的 CMake 预设（CMake presets）来简化整个配置流程，那我们的讲解就不够完整啦。我们可以在 CMakePresets.json 文件中，把 CMAKE\_PREFIX\_PATH 直接添加到 cacheVariables 这一项里，就像这样：
+如果不提一下如何利用 app 文件夹里的 CMake 预设(CMake presets)来简化整个配置流程，那我们的讲解就不够完整啦。我们可以在 CMakePresets.json 文件中，把 CMAKE\_PREFIX\_PATH 直接添加到 cacheVariables 这一项里，就像这样：
 
 \begin{json}
 ...
@@ -168,4 +168,4 @@ cmake --install build-sdl --config Release
 }
 \end{json}
 
-这样一来，我们就不用在命令行里手动输入 -DCMAKE\_PREFIX\_PATH 啦。现在，我们可以像之前一样，直接运行类似 cmake -{}-preset shared-ninja 这样的命令，就能顺利生成一个使用“生命游戏”动态库版本的 Ninja Multi-Config（Ninja 多配置）项目了。
+这样一来，我们就不用在命令行里手动输入 -DCMAKE\_PREFIX\_PATH 啦。现在，我们可以像之前一样，直接运行类似 cmake -{}-preset shared-ninja 这样的命令，就能顺利生成一个使用“生命游戏”动态库版本的 Ninja Multi-Config(Ninja 多配置)项目了。

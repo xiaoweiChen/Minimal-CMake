@@ -1,6 +1,6 @@
 除了本章到目前为止我们介绍的主要打包和安装程序逻辑之外，CPack 还有几个值得一提的额外用途。
 
-首先是利用标准归档格式（例如 .zip、.7z 或 .tar.gz）来创建某个时间点的应用程序快照。这在向他人发送完整的安装程序之前，分享一个正在开发中的构建版本时非常有用（从解压后的文件夹中直接运行应用程序是可行的，而且不会影响系统的其他部分）。此外，为里程碑版本或正式发布版保留一份构建归档也很有用，方便将来随时回溯查看（这在 GitHub 项目的 Tags and Releases 板块中很常见。像 ripgrep () 这样的工具就是一个很好的例子）。如需获取完整的归档格式列表（以及其他打包生成器），可以运行 cpack -{}-help 命令。
+首先是利用标准归档格式(例如 .zip、.7z 或 .tar.gz)来创建某个时间点的应用程序快照。这在向他人发送完整的安装程序之前，分享一个正在开发中的构建版本时非常有用(从解压后的文件夹中直接运行应用程序是可行的，而且不会影响系统的其他部分)。此外，为里程碑版本或正式发布版保留一份构建归档也很有用，方便将来随时回溯查看(这在 GitHub 项目的 Tags and Releases 板块中很常见。像 ripgrep () 这样的工具就是一个很好的例子)。如需获取完整的归档格式列表(以及其他打包生成器)，可以运行 cpack -{}-help 命令。
 
 另外，还有一个 CPack 生成的文件我们尚未提及，那就是 CPackSourceConfig.cmake。如果将这个文件提供给 cpack -{}-config 参数，就可以创建源代码目录本身的归档包，而不是编译后的产物。我们需要做一点工作来告诉 CPack 哪些文件不需要包含进去，这可以通过在调用 include(CPack) 命令之前设置 CPACK\_SOURCE\_IGNORE\_FILES 变量来实现。
 
@@ -25,7 +25,7 @@ CPACK\_SOURCE\_IGNORE\_FILES 变量会使用正则表达式来匹配需要排除
 cpack --config build/multi-ninja-super/CPackSourceConfig.cmake -G TGZ -B package-source
 \end{shell}
 
-这次我们不再像本章早些时候那样传入 CPackConfig.cmake，而是传入 CPackSourceConfig.cmake，同时指定要使用的打包生成器（-G）以及用来存放归档文件的文件夹（-B）。我们也可以通过配置一个 CMake 预设来处理这个操作，只需利用 configFile 条目来指定源码配置文件即可。下面是一种实现方式（在这个例子中，我们使用 ZIP 而不是 TGZ 作为打包生成器）：
+这次我们不再像本章早些时候那样传入 CPackConfig.cmake，而是传入 CPackSourceConfig.cmake，同时指定要使用的打包生成器(-G)以及用来存放归档文件的文件夹(-B)。我们也可以通过配置一个 CMake 预设来处理这个操作，只需利用 configFile 条目来指定源码配置文件即可。下面是一种实现方式(在这个例子中，我们使用 ZIP 而不是 TGZ 作为打包生成器)：
 
 \begin{json}
 {

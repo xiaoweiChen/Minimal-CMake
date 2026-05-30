@@ -1,9 +1,9 @@
 
-回到我们正在进行的项目，首先让我们确定一段适合复用的代码：数组（array）模块。我们将把这部分功能提取为一个独立的库，这样不仅可以在主应用程序中调用它，未来还能在其他项目中复用（或者分享给其他想要尝试使用该功能的开发者）。
+回到我们正在进行的项目，首先让我们确定一段适合复用的代码：数组(array)模块。我们将把这部分功能提取为一个独立的库，这样不仅可以在主应用程序中调用它，未来还能在其他项目中复用(或者分享给其他想要尝试使用该功能的开发者)。
 
 \mySubsubsection{4.2.1}{项目结构}
 
-在查看 CMakeLists.txt 文件之前，我们先对项目结构做一些微调，以确保我们的库遵循通用惯例。这些更改并非强制要求（我们在第3章中引入的 timer\_lib 和 as-c-math 库就没有遵循这些规范），但了解它们大有裨益，有助于随着项目规模扩大保持代码整洁有序。
+在查看 CMakeLists.txt 文件之前，我们先对项目结构做一些微调，以确保我们的库遵循通用惯例。这些更改并非强制要求(我们在第3章中引入的 timer\_lib 和 as-c-math 库就没有遵循这些规范)，但了解它们大有裨益，有助于随着项目规模扩大保持代码整洁有序。
 
 以我们在第2章和第3章中一直使用的 array/ 文件夹为例，其原始结构如下：
 
@@ -18,9 +18,9 @@
 \-- main.c
 \end{shell}
 
-为了支持代码复用，我们将把 array.h 和 array.c 移动到一个独立于“生命游戏”（Game of Life）应用程序的新文件夹中（如果你正在跟着操作，请在 minimal-cmake 仓库外部创建一个名为 minimal-cmake-array 的新文件夹，并将 array.h 和 array.c 复制到下文所示的位置）。
+为了支持代码复用，我们将把 array.h 和 array.c 移动到一个独立于“生命游戏”(Game of Life)应用程序的新文件夹中(如果你正在跟着操作，请在 minimal-cmake 仓库外部创建一个名为 minimal-cmake-array 的新文件夹，并将 array.h 和 array.c 复制到下文所示的位置)。
 
-为了使本书的仓库（\url{https://github.com/PacktPublishing/Minimal-CMake}）保持自包含，我们暂时将这些文件移到了 ch4/part-1/lib/array 目录下（你可以将其视为一个顶层 CMake 项目）。
+为了使本书的仓库(\url{https://github.com/PacktPublishing/Minimal-CMake})保持自包含，我们暂时将这些文件移到了 ch4/part-1/lib/array 目录下(你可以将其视为一个顶层 CMake 项目)。
 
 其结构如下：
 
@@ -36,7 +36,7 @@
     \-- array.c
 \end{shell}
 
-请注意，这里引入了两个新目录：include 和 src。这两个命名在开源生态系统中已被广泛采用（至于为何 include 和 source，或者 inc 和 src 没有成为更主流的选择，大概只是历史偶然）。按照惯例，include 文件夹用于存放公共头文件（即供客户端包含的头文件）；而仅在库内部使用的头文件（私有头文件）则应与源文件一起放在 src 文件夹中。
+请注意，这里引入了两个新目录：include 和 src。这两个命名在开源生态系统中已被广泛采用(至于为何 include 和 source，或者 inc 和 src 没有成为更主流的选择，大概只是历史偶然)。按照惯例，include 文件夹用于存放公共头文件(即供客户端包含的头文件)；而仅在库内部使用的头文件(私有头文件)则应与源文件一起放在 src 文件夹中。
 
 另一种可行的做法是将 array.h 和 array.c 直接保留在根目录下，如下所示：
 
@@ -50,7 +50,7 @@
 
 对于小型库来说，这种做法未尝不可，但也确实存在一些弊端。如果后续需要添加更多源文件，根目录就会变得杂乱无章，增加导航和查找的难度。将实现细节统一放在 src 文件夹下，能够向库的使用者传递一个清晰的信号：他们无需关注这些内部文件，可以将注意力集中在其他地方。
 
-创建 include 文件夹并在其中建立与项目同名的子目录，还有一个好处：能让消费端（应用程序或其他库）中的 \#include 指令更加清晰明了。
+创建 include 文件夹并在其中建立与项目同名的子目录，还有一个好处：能让消费端(应用程序或其他库)中的 \#include 指令更加清晰明了。
 
 例如，看到如下的包含语句会直观得多：
 
@@ -64,15 +64,15 @@
 #include <array.h>
 \end{cpp}
 
-采用第一种方式，可以清晰地看出依赖项的来源。这也有助于降低与其他库发生命名冲突的风险（这种做法属于“代码规范”的范畴）。
+采用第一种方式，可以清晰地看出依赖项的来源。这也有助于降低与其他库发生命名冲突的风险(这种做法属于“代码规范”的范畴)。
 
 另一种替代方案是为库文件添加项目标识符前缀。例如，我们可以选择将 array.h 重命名为 mc-array.h 或 minimal-cmake-array.h，同时省略子文件夹。
 
-为文件名以及函数名和类型名（例如 mc\_array\_push）添加项目标识符前缀，通常也是一种良好的实践，有助于避免与其他库产生命名冲突。在 C++ 中，命名空间是解决此类问题的首选机制；但在 C 语言中，我们只能依赖于显式的函数和类型前缀。我们的数组实现也将采用这种方法。
+为文件名以及函数名和类型名(例如 mc\_array\_push)添加项目标识符前缀，通常也是一种良好的实践，有助于避免与其他库产生命名冲突。在 C++ 中，命名空间是解决此类问题的首选机制；但在 C 语言中，我们只能依赖于显式的函数和类型前缀。我们的数组实现也将采用这种方法。
 
 在本例中，src 文件夹下没有包含任何子文件夹。这并非强制规定，完全由库的作者自行决定。对于较小的库而言，src 下采用扁平结构、不设层级或许就已足够；而对于较大的库，我们可能会对特定文件进行分组，以便更好地组织代码。由于 src 文件夹下的所有内容均可视为库的私有实现细节，其内部结构不会影响库的使用者，因此你可以按需自由组织。
 
-关于我们的 C 语言实现，还有一点需要说明：未来我们可能希望在 C++ 应用程序中使用该库。为了兼容这种情况，我们需要使用 extern "C" 对所有函数进行包裹或标注。这样可以确保在用 C++ 编译器编译该库时，不会触发名称修饰（name mangling，即 C++ 为支持函数重载而对符号名进行处理的机制）。因为在 C 语言中不支持函数重载，符号名称会保持原样不变。同时，当以标准 C 模式编译时，我们又需要忽略 extern "C"。为此，可以利用 \verb|__cplusplus| 宏来判断当前是否正在编译 C++ 代码（该宏仅在使用 C++ 编译器时才会被定义）。综合以上考虑，最终代码如下：
+关于我们的 C 语言实现，还有一点需要说明：未来我们可能希望在 C++ 应用程序中使用该库。为了兼容这种情况，我们需要使用 extern "C" 对所有函数进行包裹或标注。这样可以确保在用 C++ 编译器编译该库时，不会触发名称修饰(name mangling，即 C++ 为支持函数重载而对符号名进行处理的机制)。因为在 C 语言中不支持函数重载，符号名称会保持原样不变。同时，当以标准 C 模式编译时，我们又需要忽略 extern "C"。为此，可以利用 \verb|__cplusplus| 宏来判断当前是否正在编译 C++ 代码(该宏仅在使用 C++ 编译器时才会被定义)。综合以上考虑，最终代码如下：
 
 \begin{cpp}
 #ifdef __cplusplus
@@ -109,7 +109,7 @@ cmake_minimum_required(VERSION 3.28)
 project(mc-array LANGUAGES C)
 \end{cmake}
 
-首先是必不可少的 cmake\_minimum\_required 命令，紧接着是同样重要的 project 命令。此处的唯一区别在于，我们为库指定的名称与其提供的功能（数组接口）相匹配，同时还加入了打算在整个项目中统一使用的前缀（本例中为 mc，代表 Minimal CMake）。这种做法或许有些多余，CMake 也提供了其他方法（例如使用 ALIAS）来为库设置命名空间。我们将在后续章节中再讨论这一点，但就当前而言，现有的方式已足以满足我们的需求。
+首先是必不可少的 cmake\_minimum\_required 命令，紧接着是同样重要的 project 命令。此处的唯一区别在于，我们为库指定的名称与其提供的功能(数组接口)相匹配，同时还加入了打算在整个项目中统一使用的前缀(本例中为 mc，代表 Minimal CMake)。这种做法或许有些多余，CMake 也提供了其他方法(例如使用 ALIAS)来为库设置命名空间。我们将在后续章节中再讨论这一点，但就当前而言，现有的方式已足以满足我们的需求。
 
 \mySubsubsection{4.2.3}{创建库}
 
@@ -119,7 +119,7 @@ project(mc-array LANGUAGES C)
 add_library(${PROJECT_NAME})
 \end{cmake}
 
-由于我们创建的是库而非应用程序，因此必须使用 add\_library 命令，而不是 add\_executable。默认情况下，CMake 会为我们生成静态库（静态库的内容会被直接嵌入到可执行文件中，并在编译时完成链接）。若要更改这一默认行为，可以在配置 CMake 项目（运行 cmake -B build）时传入 \verb|-DBUILD_SHARED_LIBS=ON| 参数，从而切换为构建共享库。不过，要确保该选项在 Windows、macOS 和 Linux 等所有平台上都能正常工作，还需进行一些额外处理，因此我们暂时先不展开讨论。如果希望提供不同于默认值的设置，也可以在 CMakeLists.txt 文件中添加一个选项，如下所示：
+由于我们创建的是库而非应用程序，因此必须使用 add\_library 命令，而不是 add\_executable。默认情况下，CMake 会为我们生成静态库(静态库的内容会被直接嵌入到可执行文件中，并在编译时完成链接)。若要更改这一默认行为，可以在配置 CMake 项目(运行 cmake -B build)时传入 \verb|-DBUILD_SHARED_LIBS=ON| 参数，从而切换为构建共享库。不过，要确保该选项在 Windows、macOS 和 Linux 等所有平台上都能正常工作，还需进行一些额外处理，因此我们暂时先不展开讨论。如果希望提供不同于默认值的设置，也可以在 CMakeLists.txt 文件中添加一个选项，如下所示：
 
 \begin{cmake}
 option(BUILD_SHARED_LIBS "Build shared libraries" OFF)
@@ -133,7 +133,7 @@ option(BUILD_SHARED_LIBS "Build shared libraries" OFF)
 add_library(${PROJECT_NAME} SHARED)
 \end{cmake}
 
-是否采用上述方式，最终取决于你所构建的库的类型。如果你明确不打算支持共享库（也称动态库），那么显式使用 STATIC 会是一个不错的选择。而如果你正在开发一个将独立于主应用程序进行构建和安装的库（我们将在第7章中详细讨论），那么赋予用户自由选择静态或共享构建方式的灵活性，将是一项非常贴心的特性。
+是否采用上述方式，最终取决于你所构建的库的类型。如果你明确不打算支持共享库(也称动态库)，那么显式使用 STATIC 会是一个不错的选择。而如果你正在开发一个将独立于主应用程序进行构建和安装的库(我们将在第7章中详细讨论)，那么赋予用户自由选择静态或共享构建方式的灵活性，将是一项非常贴心的特性。
 
 遗憾的是，当通过 FetchContent 组合多个库时，BUILD\_SHARED\_LIBS 的表现并不理想。不过幸运的是，我们可以利用本章已介绍的知识找到一种变通方案，稍后将在本章中加以讲解。
 
@@ -145,7 +145,7 @@ target_sources(${PROJECT_NAME} PRIVATE src/array.c)
 
 这里我们仍然使用 PRIVATE，因为 array.c 属于实现细节，我们不希望——也没有必要——让它被重新编译。唯一的区别在于，我们现在引用的是它的新路径。
 
-剩下的这个新命令是 target\_include\_directories（我们在第3章中探讨链接依赖项时曾简要提及过）：
+剩下的这个新命令是 target\_include\_directories(我们在第3章中探讨链接依赖项时曾简要提及过)：
 
 \begin{cmake}
 target_include_directories(
@@ -153,11 +153,11 @@ target_include_directories(
   $<BUILD_LOCAL_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 \end{cmake}
 
-该命令用于告知依赖项头文件所在的相对路径。由于我们直接在目标（target）上设置此属性，并且希望该属性对库的使用者（即客户端）可见，因此这里使用 PUBLIC 而非 PRIVATE。
+该命令用于告知依赖项头文件所在的相对路径。由于我们直接在目标(target)上设置此属性，并且希望该属性对库的使用者(即客户端)可见，因此这里使用 PUBLIC 而非 PRIVATE。
 
 \mySubsubsection{4.2.4}{生成器表达式}
 
-回顾前面提到的 target\_include\_directories 命令，其第三行初看可能有些陌生。这里用到的是 CMake 提供的一项特性——生成器表达式（generator expressions）。如果我们暂时去掉生成器表达式，该命令看起来会是这样：
+回顾前面提到的 target\_include\_directories 命令，其第三行初看可能有些陌生。这里用到的是 CMake 提供的一项特性——生成器表达式(generator expressions)。如果我们暂时去掉生成器表达式，该命令看起来会是这样：
 
 \begin{cmake}
 target_include_directories(
@@ -184,30 +184,30 @@ target_include_directories(
 $<BUILD_LOCAL_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
 \end{cmake}
 
-在最简单的形式中，生成器表达式的结构为 \verb|$<condition:value>|。如果 condition 成立（即存在），则返回 value；否则，该表达式的求值结果为空。生成器表达式有点类似于 C 或 C++ 中的三元运算符（ ?  : ）。它本质上是一种简洁的声明式方法，用于在 CMakeLists.txt 脚本中编写条件逻辑，从而避免使用更为冗长、偏向命令式风格的 if/else 分支。
+在最简单的形式中，生成器表达式的结构为 \verb|$<condition:value>|。如果 condition 成立(即存在)，则返回 value；否则，该表达式的求值结果为空。生成器表达式有点类似于 C 或 C++ 中的三元运算符( ?  : )。它本质上是一种简洁的声明式方法，用于在 CMakeLists.txt 脚本中编写条件逻辑，从而避免使用更为冗长、偏向命令式风格的 if/else 分支。
 
 在使用生成器表达式时需要把握平衡：它们虽然方便且能简化 CMakeLists.txt 文件，但如果过度使用，反而会使代码难以理解。应力求审慎使用；如果你认为显式的 if/else 语句更清晰，那就采用那种方式。此外，将复杂的生成器表达式拆分为多个 CMake 变量也是一种行之有效的策略，这比试图在一个表达式中完成所有逻辑要好得多。
 
-“生成器表达式”这一术语指的是表达式被求值的时机。生成器表达式在项目生成阶段（generation time）进行求值，这是紧随 CMake 配置阶段之后的第二个步骤。每当我们运行 cmake -B build 时，CMake 会先执行配置步骤，然后执行生成步骤。生成器表达式正是在此阶段被求值，并随之创建项目文件。这一点可以从 cmake 命令的输出中看到：
+“生成器表达式”这一术语指的是表达式被求值的时机。生成器表达式在项目生成阶段(generation time)进行求值，这是紧随 CMake 配置阶段之后的第二个步骤。每当我们运行 cmake -B build 时，CMake 会先执行配置步骤，然后执行生成步骤。生成器表达式正是在此阶段被求值，并随之创建项目文件。这一点可以从 cmake 命令的输出中看到：
 
 \begin{shell}
 -- Configuring done (8.7s)
 -- Generating done (0.0s)
 \end{shell}
 
-使用生成器表达式可能会比较困难，因此能够调试并查看表达式的实际求值结果是非常有用的。遗憾的是，由于求值时机的差异（配置阶段与生成阶段），常规的 CMake message() 语句无法将生成器表达式的结果输出到控制台。为了解决这个问题，可以通过以下方法将表达式的求值结果写入文件中：
+使用生成器表达式可能会比较困难，因此能够调试并查看表达式的实际求值结果是非常有用的。遗憾的是，由于求值时机的差异(配置阶段与生成阶段)，常规的 CMake message() 语句无法将生成器表达式的结果输出到控制台。为了解决这个问题，可以通过以下方法将表达式的求值结果写入文件中：
 
 \begin{cmake}
 file(GENERATE OUTPUT <filename> CONTENT "$<...>")
 \end{cmake}
 
-当运行 cmake -B build 时，这会将生成器表达式（\verb|"$"|）的求值结果写入指定的文件中（如果提供的是相对路径，该文件将位于 build/ 文件夹内）。随后，你可以检查该文件的内容，以验证其值是否符合预期。
+当运行 cmake -B build 时，这会将生成器表达式(\verb|"$"|)的求值结果写入指定的文件中(如果提供的是相对路径，该文件将位于 build/ 文件夹内)。随后，你可以检查该文件的内容，以验证其值是否符合预期。
 
 如需进一步了解生成器表达式及其支持的多种变体，请访问 CMake 生成器表达式官方文档:\url{https://cmake.org/cmake/help/latest/manual/cmake-generator-expressions.7.html}。
 
 \mySubsubsection{4.2.5}{包含接口}
 
-我们已经讨论了为什么指定 target\_include\_directories 很重要，以及什么是生成器表达式，但尚未解释为什么 specifically 需要 BUILD\_INTERFACE（注：原文中的 BUILD\_LOCAL\_INTERFACE 应为笔误，CMake 中正确的关键字是 BUILD\_INTERFACE）。
+我们已经讨论了为什么指定 target\_include\_directories 很重要，以及什么是生成器表达式，但尚未解释为什么 specifically 需要 BUILD\_INTERFACE(注：原文中的 BUILD\_LOCAL\_INTERFACE 应为笔误，CMake 中正确的关键字是 BUILD\_INTERFACE)。
 
 使用它的原因在于，它允许我们根据当前是在构建库本身还是在安装后使用该库，来指定不同的头文件包含路径。对于库而言，安装是一个重要环节，我们将在第7章中详细讨论；但目前，只需知道存在这种替代方案即可。
 
@@ -220,15 +220,15 @@ target_include_directories(
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 \end{cmake}
 
-根据上下文，当目标（target）在同一构建树中被依赖和构建时（例如通过 FetchContent 或 add\_subdirectory），与它被安装到其他位置并作为导入目标（imported target）被依赖时，其所设置的包含路径是不同的。已安装库的头文件结构通常与开发时的源码结构不同（开发者可能希望扁平化头文件层级，以简化库的使用接口）。
+根据上下文，当目标(target)在同一构建树中被依赖和构建时(例如通过 FetchContent 或 add\_subdirectory)，与它被安装到其他位置并作为导入目标(imported target)被依赖时，其所设置的包含路径是不同的。已安装库的头文件结构通常与开发时的源码结构不同(开发者可能希望扁平化头文件层级，以简化库的使用接口)。
 
 在最初创建库时就明确指定 BUILD\_LOCAL\_INTERFACE 通常是一个好习惯。这样，如果以后决定添加安装支持，就可以直接补充 INSTALL\_INTERFACE。通过显式区分这两者，可以避免将来被迫让构建接口与安装接口保持一致的麻烦。
 
 \begin{myNotice}{BUILD\_LOCAL\_INTERFACE 与 BUILD\_INTERFACE}
-在实际项目中，除了 BUILD\_LOCAL\_INTERFACE，你很可能还会遇到 BUILD\_INTERFACE。BUILD\_LOCAL\_INTERFACE 生成器表达式是较新引入的特性（添加于 CMake 3.26），它仅当同一构建系统中的其他目标使用该库时，才会展开其内容；而 BUILD\_INTERFACE 不仅会在同一构建系统中的其他目标使用时展开，还会在通过 export 命令导出属性时展开。由于我们不打算从构建树中导出目标，因此选择了两者中限制更严格的那个命令。
+在实际项目中，除了 BUILD\_LOCAL\_INTERFACE，你很可能还会遇到 BUILD\_INTERFACE。BUILD\_LOCAL\_INTERFACE 生成器表达式是较新引入的特性(添加于 CMake 3.26)，它仅当同一构建系统中的其他目标使用该库时，才会展开其内容；而 BUILD\_INTERFACE 不仅会在同一构建系统中的其他目标使用时展开，还会在通过 export 命令导出属性时展开。由于我们不打算从构建树中导出目标，因此选择了两者中限制更严格的那个命令。
 \end{myNotice}
 
-最后，我们将编译特性（compile features）设置为特定的标准版本，以确保在不同的编译器下获得一致的行为：
+最后，我们将编译特性(compile features)设置为特定的标准版本，以确保在不同的编译器下获得一致的行为：
 
 \begin{cmake}
 target_compile_features(${PROJECT_NAME} PRIVATE c_std_17)
@@ -265,9 +265,9 @@ target_link_libraries(
         \-- src
 \end{shell}
 
-这意味着我们需要在 part-/app 目录下，而不是 part- 目录下运行 CMake 的配置和构建命令（即 cmake -B build 和 cmake -{}-build build）。当然，如果你更愿意的话，也可以像第2章中讨论的那样，使用 -S 选项显式指定源文件夹。
+这意味着我们需要在 part-/app 目录下，而不是 part- 目录下运行 CMake 的配置和构建命令(即 cmake -B build 和 cmake -{}-build build)。当然，如果你更愿意的话，也可以像第2章中讨论的那样，使用 -S 选项显式指定源文件夹。
 
-ch4/part-1/app 中提供了一个完整的示例，展示了所有内容是如何组合在一起的。其中有一个小细节值得注意，那就是 FetchContent\_Declare 命令中 SOURCE\_SUBDIR 的使用。该参数允许我们将仓库中的某个子目录指定为 FetchContent 所使用的根目录。由于我们已经在 Minimal CMake 仓库中将数组类型提取成了一个独立的库，因此可以将该文件夹视为 CMake 项目的根目录（需要说明的是，虽然整个仓库都会被下载下来，但实际参与构建的只有 SOURCE\_SUBDIR 所指定路径下的文件）。
+ch4/part-1/app 中提供了一个完整的示例，展示了所有内容是如何组合在一起的。其中有一个小细节值得注意，那就是 FetchContent\_Declare 命令中 SOURCE\_SUBDIR 的使用。该参数允许我们将仓库中的某个子目录指定为 FetchContent 所使用的根目录。由于我们已经在 Minimal CMake 仓库中将数组类型提取成了一个独立的库，因此可以将该文件夹视为 CMake 项目的根目录(需要说明的是，虽然整个仓库都会被下载下来，但实际参与构建的只有 SOURCE\_SUBDIR 所指定路径下的文件)。
 
 此外，我们还可以配合相对路径使用 SOURCE\_DIR 参数，这在同时开发库和应用程序时尤为实用。具体写法如下：
 
@@ -277,7 +277,7 @@ FetchContent_Declare(
   SOURCE_DIR ../../lib/array)
 \end{cmake}
 
-这意味着对数组库所做的任何更改都会立即反映在主应用程序中。不过请务必记得，在提交代码变更时，为库指定一个具体的提交版本（commit），这样便于日后回溯到项目历史中的早期节点，从而实现可复现的构建。
+这意味着对数组库所做的任何更改都会立即反映在主应用程序中。不过请务必记得，在提交代码变更时，为库指定一个具体的提交版本(commit)，这样便于日后回溯到项目历史中的早期节点，从而实现可复现的构建。
 
 
 

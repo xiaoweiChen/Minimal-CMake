@@ -1,7 +1,7 @@
 
 回到第 2 章“Hello, CMake!”，当我们介绍 project 命令时，我们曾提到过 VERSION 参数，但还没有机会深入探讨如何应用它以及它为何有用。在本节中，我们将展示如何为我们的 mc-draw 库添加版本号，以及如何在 find\_package 命令中请求正确的版本。
 
-为库添加版本号非常重要，这能让我们清楚地知道当前使用的库提供了哪些功能和接口。版本号用于管理变更，其中最重要的是处理可能导致破坏性变更的 API 更新。软件行业已广泛采用语义化版本控制（Semantic Versioning，简称 SemVer）。简而言之，在 SemVer 中，版本号采用 <主版本号>.<次版本号>.<修订号> 的格式（例如 1.45.23），靠左的数字变化代表更显著的变更。欲了解完整介绍，请参阅 \url{https://semver.org/}。幸运的是，CMake 支持这种格式，因此可以轻松地将其集成到我们的项目中。
+为库添加版本号非常重要，这能让我们清楚地知道当前使用的库提供了哪些功能和接口。版本号用于管理变更，其中最重要的是处理可能导致破坏性变更的 API 更新。软件行业已广泛采用语义化版本控制(Semantic Versioning，简称 SemVer)。简而言之，在 SemVer 中，版本号采用 <主版本号>.<次版本号>.<修订号> 的格式(例如 1.45.23)，靠左的数字变化代表更显著的变更。欲了解完整介绍，请参阅 \url{https://semver.org/}。幸运的是，CMake 支持这种格式，因此可以轻松地将其集成到我们的项目中。
 
 如果我们查看 ch7/part-6/lib/draw/CMakeLists.txt，通过对比 part-5 中对应的文件，就可以看到添加版本支持所需进行的更改。第一个更改是在 project 命令中添加 VERSION 参数：
 
@@ -12,7 +12,7 @@ project(
   VERSION 3.5.4)
 \end{cmake}
 
-这里的版本号本身是随意设定的，但它符合前面提到的语义化版本控制（SemVer）规范。有了这个设定后，我们就可以在整个 CMakeLists.txt 文件中引用这个版本号了，就像我们引用项目名称一样，只不过这次我们使用的是 \$\{PROJECT\_VERSION\} 而不是 \$\{PROJECT\_NAME\}。
+这里的版本号本身是随意设定的，但它符合前面提到的语义化版本控制(SemVer)规范。有了这个设定后，我们就可以在整个 CMakeLists.txt 文件中引用这个版本号了，就像我们引用项目名称一样，只不过这次我们使用的是 \$\{PROJECT\_VERSION\} 而不是 \$\{PROJECT\_NAME\}。
 
 剩下的改动大多只是简单地将 \$\{PROJECT\_NAME\} 替换为 \$\{PROJECT\_NAME\}-\$\{PROJECT\_VERSION\}，或者在 ARCHIVE、LIBRARY 和 RUNTIME 的安装路径后面追加版本号。这样做的原因是为了能够在同一个位置安装同一个库的多个不同版本。
 
@@ -25,7 +25,7 @@ write_basic_package_version_file(
   COMPATIBILITY SameMajorVersion)
 \end{cmake}
 
-我们将它命名为 mc-draw-config-version，并将 \$\{PROJECT\_VERSION\} 传递给 VERSION 参数。COMPATIBILITY 字段则是用来决定库在接收版本请求时的严格程度。可选的参数有 AnyNewerVersion、SameMajorVersion、SameMinorVersion 和 ExactVersion。我们选择了 SameMajorVersion，这意味着只要版本号中的第一个数字（主版本号）匹配，就能成功找到该库。
+我们将它命名为 mc-draw-config-version，并将 \$\{PROJECT\_VERSION\} 传递给 VERSION 参数。COMPATIBILITY 字段则是用来决定库在接收版本请求时的严格程度。可选的参数有 AnyNewerVersion、SameMajorVersion、SameMinorVersion 和 ExactVersion。我们选择了 SameMajorVersion，这意味着只要版本号中的第一个数字(主版本号)匹配，就能成功找到该库。
 
 我们在 app 文件夹的 CMakeLists.txt 文件中对 find\_package 调用的更新也非常简单，如下所示：
 
@@ -33,7 +33,7 @@ write_basic_package_version_file(
 find_package(mc-draw 3.0 CONFIG REQUIRED COMPONENTS ...
 \end{cmake}
 
-如果我们尝试请求一个高于 3.5.4 的版本（即使主版本号匹配），操作也会失败（因为请求的版本号必须始终等于或低于已安装的库版本）。而由于我们使用了 SameMajorVersion，如果我们请求的是 2.0 版，同样会失败；下面是一个展示预期输出的示例：
+如果我们尝试请求一个高于 3.5.4 的版本(即使主版本号匹配)，操作也会失败(因为请求的版本号必须始终等于或低于已安装的库版本)。而由于我们使用了 SameMajorVersion，如果我们请求的是 2.0 版，同样会失败；下面是一个展示预期输出的示例：
 
 \begin{shell}
 CMake Error at CMakeLists.txt:16 (find_package):

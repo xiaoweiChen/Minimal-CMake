@@ -1,10 +1,10 @@
 
-CMake Presets（预设）是一种在整个项目中共享通用配置选项的方法。它的用法和我们之前依赖的 .sh 和 .bat 脚本非常相似，但它与 CMake 的集成更加紧密，并且可以被其他工具使用，比如 Visual Studio Code、Visual Studio 以及 CLion（一个跨平台的 C/C++ 开发环境）。
+CMake Presets(预设)是一种在整个项目中共享通用配置选项的方法。它的用法和我们之前依赖的 .sh 和 .bat 脚本非常相似，但它与 CMake 的集成更加紧密，并且可以被其他工具使用，比如 Visual Studio Code、Visual Studio 以及 CLion(一个跨平台的 C/C++ 开发环境)。
 
-要开始使用 CMake Presets，我们需要在项目的根目录下创建一个名为 CMakePresets.json 的文件。CMake Presets 本质上就是一个以对象 \{\} 为根节点的 JSON 文档。CMakePresets.json 文件包含了多个部分，分别对应 CMake 构建的各个阶段（如 configure 配置、build 构建、test 测试、package 打包等）。首先，我们将重点放在配置（configure）和构建（build）部分，不过随着项目后续的逐步成熟，我们会在后面的章节中再次回到这个 CMakePresets.json 文件上来。
+要开始使用 CMake Presets，我们需要在项目的根目录下创建一个名为 CMakePresets.json 的文件。CMake Presets 本质上就是一个以对象 \{\} 为根节点的 JSON 文档。CMakePresets.json 文件包含了多个部分，分别对应 CMake 构建的各个阶段(如 configure 配置、build 构建、test 测试、package 打包等)。首先，我们将重点放在配置(configure)和构建(build)部分，不过随着项目后续的逐步成熟，我们会在后面的章节中再次回到这个 CMakePresets.json 文件上来。
 
 \begin{myNotice}{编写 CMake 预设文件}
-由于使用了 JSON 格式，编写 CMake 预设文件有时会是个挑战。为了让工作更轻松，强烈建议使用带有内置 JSON 语法支持的文本编辑器（Visual Studio Code 就是一个典型的例子）。这样一来，如果你漏掉了引号或闭合的大括号，编辑器会立刻通过红色或黄色的下划线高亮标出问题，给你提供即时反馈。虽然使用无效的 CMakePresets.json 文件运行 cmake -{}-preset  命令时，也会输出带有具体行号和列号的“JSON Parse Error”（JSON 解析错误），但视觉化的编辑器反馈能让你在输入时就察觉到问题所在。
+由于使用了 JSON 格式，编写 CMake 预设文件有时会是个挑战。为了让工作更轻松，强烈建议使用带有内置 JSON 语法支持的文本编辑器(Visual Studio Code 就是一个典型的例子)。这样一来，如果你漏掉了引号或闭合的大括号，编辑器会立刻通过红色或黄色的下划线高亮标出问题，给你提供即时反馈。虽然使用无效的 CMakePresets.json 文件运行 cmake -{}-preset  命令时，也会输出带有具体行号和列号的“JSON Parse Error”(JSON 解析错误)，但视觉化的编辑器反馈能让你在输入时就察觉到问题所在。
 \end{myNotice}
 
 咱们来看看项目中一个最基础的 CMakePresets.json 文件长什么样：
@@ -25,9 +25,9 @@ CMake Presets（预设）是一种在整个项目中共享通用配置选项的�
 }
 \end{json}
 
-在打开的 JSON 对象大括号之后，我们必须首先提供一个数字，表示该模式的版本（在撰写本文时，最新版本是 8，适用于 CMake 3.28 及更高版本）。如果你查阅 CMake 关于预设的文档（见 \url{https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html}），就会发现各项功能通常都与特定的模式版本相关联。
+在打开的 JSON 对象大括号之后，我们必须首先提供一个数字，表示该模式的版本(在撰写本文时，最新版本是 8，适用于 CMake 3.28 及更高版本)。如果你查阅 CMake 关于预设的文档(见 \url{https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html})，就会发现各项功能通常都与特定的模式版本相关联。
 
-下一个键是 configurePresets，它映射到一个包含不同配置选项的数组（这就好比我们可以有一个或多个提供不同配置选项的 .bat 或 .sh 脚本）。目前我们只提供了一个，但将来如果需要，添加更多配置非常简单。该对象的第一个键是 name 字段，这是唯一必填的字段，其他键都是可选的（为了简洁起见，我们省略了其中许多可选键）。
+下一个键是 configurePresets，它映射到一个包含不同配置选项的数组(这就好比我们可以有一个或多个提供不同配置选项的 .bat 或 .sh 脚本)。目前我们只提供了一个，但将来如果需要，添加更多配置非常简单。该对象的第一个键是 name 字段，这是唯一必填的字段，其他键都是可选的(为了简洁起见，我们省略了其中许多可选键)。
 
 我们来逐一看看这些选项，你会发现它们每一个都对应着我们最初在命令行中使用的参数：
 
@@ -61,7 +61,7 @@ Available configure presets:
   "default" - Default Configuration
 \end{shell}
 
-此外，我们还可以提供一个描述（通过 description 字段）；不过，这个描述不会在命令行或 CMake GUI 中显示。它可能会在其他工具中展示出来；比如 Visual Studio Code，当你从命令面板中选择“CMake: Configure”进行配置时，如果检测到存在 CMake 预设，它就会选择把这个描述显示出来：
+此外，我们还可以提供一个描述(通过 description 字段)；不过，这个描述不会在命令行或 CMake GUI 中显示。它可能会在其他工具中展示出来；比如 Visual Studio Code，当你从命令面板中选择“CMake: Configure”进行配置时，如果检测到存在 CMake 预设，它就会选择把这个描述显示出来：
 
 \myGraphic{0.8}{content/part2/chapter5/images/1.png}{图 5.1：Visual Studio Code 中的 CMake 预设描述}
 

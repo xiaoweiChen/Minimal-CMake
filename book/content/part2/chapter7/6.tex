@@ -1,7 +1,7 @@
 
-在我们结束关于安装（installing）的讨论之前，还有一个有用的话题值得探讨。到目前为止，我们专门讨论了使用“配置模式”（config mode）来查找依赖项，但在第 6 章中，我们曾简要提到过另一种替代模式，叫做“模块模式”（Module mode）。当与那些并非原生使用 CMake 构建的库进行集成时，模块模式非常有用（因为这种情况下无法为我们自动生成配置文件）。
+在我们结束关于安装(installing)的讨论之前，还有一个有用的话题值得探讨。到目前为止，我们专门讨论了使用“配置模式”(config mode)来查找依赖项，但在第 6 章中，我们曾简要提到过另一种替代模式，叫做“模块模式”(Module mode)。当与那些并非原生使用 CMake 构建的库进行集成时，模块模式非常有用(因为这种情况下无法为我们自动生成配置文件)。
 
-在 ch7/part-7/cmake 目录下，新增了一个名为 Findmc-gol.cmake 的文件，它充当了我们在 ch7/part-7/lib/gol/install 中将要安装的 mc-gol 库的查找模块文件。从技术上讲，这个查找模块文件其实是多余的，因为我们完全可以像之前一样，在配置模式下使用生成的 mc-gol-config.cmake 文件。不过，不妨设想一下：如果我们是用另一个独立的工具来构建这个库的，并且明确知道构建产物（库文件）和头文件存放的位置。
+在 ch7/part-7/cmake 目录下，新增了一个名为 Findmc-gol.cmake 的文件，它充当了我们在 ch7/part-7/lib/gol/install 中将要安装的 mc-gol 库的查找模块文件。从技术上讲，这个查找模块文件其实是多余的，因为我们完全可以像之前一样，在配置模式下使用生成的 mc-gol-config.cmake 文件。不过，不妨设想一下：如果我们是用另一个独立的工具来构建这个库的，并且明确知道构建产物(库文件)和头文件存放的位置。
 
 为了通过 find\_package 将 mc-gol 库引入我们的构建，我们首先需要查看 Findmc-gol.cmake 这个查找模块文件。该文件的第一行使用了 CMake 的 find\_path 命令来填充 mc-gol\_INCLUDE\_DIR 变量：
 
@@ -10,7 +10,7 @@ find_path(
   mc-gol_INCLUDE_DIR minimal-cmake-gol PATHS ${mc-gol_PATH}/include)
 \end{cmake}
 
-mc-gol\_PATH 变量是我们配置主应用程序时提供的一个路径，它指向包含文件和库文件所在的相对位置（这个变量是在 ch7/part-7/app 目录下的 CMakePresets.json 文件中设置的）。这本质上其实是一种模式匹配：我们传递给 PATHS 参数的值，会去匹配并定位到头文件实际存放的路径。
+mc-gol\_PATH 变量是我们配置主应用程序时提供的一个路径，它指向包含文件和库文件所在的相对位置(这个变量是在 ch7/part-7/app 目录下的 CMakePresets.json 文件中设置的)。这本质上其实是一种模式匹配：我们传递给 PATHS 参数的值，会去匹配并定位到头文件实际存放的路径。
 
 接下来的这一行执行了几乎相同的操作，只不过这次不再是填充头文件目录的变量，而是通过 find\_library 命令来填充 mc-gol\_LIBRARY，也就是获取库文件的完整路径：
 
@@ -21,11 +21,11 @@ find_library(
   PATHS ${mc-gol_PATH}/lib)
 \end{cmake}
 
-NAMES 参数需要提供我们库的确切名称（这里可以提供多个名称）。由于我们使用了 CMAKE\_DEBUG\_POSTFIX 来区分库的 Debug 和 Release 版本，因此还必须包含带有 d 后缀的 Debug 版本库名称。如果我们不这样做，find\_library 将无法找到库的 Debug 版本。另外值得一提的是，find\_library 不具有递归搜索功能，所以我们必须提供库文件所在的确切文件夹路径。
+NAMES 参数需要提供我们库的确切名称(这里可以提供多个名称)。由于我们使用了 CMAKE\_DEBUG\_POSTFIX 来区分库的 Debug 和 Release 版本，因此还必须包含带有 d 后缀的 Debug 版本库名称。如果我们不这样做，find\_library 将无法找到库的 Debug 版本。另外值得一提的是，find\_library 不具有递归搜索功能，所以我们必须提供库文件所在的确切文件夹路径。
 
-接下来是一个 CMake 提供的便捷工具，名为 find\_package\_handle\_standard\_args，如果前面两个变量（mc-gol\_INCLUDE\_DIR 和 mc-gol\_LIBRARY）未能找到，它将负责处理正确的消息提示。它还处理与 find\_package 调用相关的其他细节，尽管目前我们不必过于关注这些细节。若想了解更多该命令在后台执行的操作，可以访问 \url{https://cmake.org/cmake/help/latest/module/FindPackageHandleStandardArgs.html} 了解更多信息。
+接下来是一个 CMake 提供的便捷工具，名为 find\_package\_handle\_standard\_args，如果前面两个变量(mc-gol\_INCLUDE\_DIR 和 mc-gol\_LIBRARY)未能找到，它将负责处理正确的消息提示。它还处理与 find\_package 调用相关的其他细节，尽管目前我们不必过于关注这些细节。若想了解更多该命令在后台执行的操作，可以访问 \url{https://cmake.org/cmake/help/latest/module/FindPackageHandleStandardArgs.html} 了解更多信息。
 
-最后，如果库被成功找到，我们将调用 add\_library，将 minimal-cmake::game-of-life 作为一个导入目标（imported target），并使用 set\_target\_properties 将我们填充的变量与 minimal-cmake::game-of-life 目标关联起来：
+最后，如果库被成功找到，我们将调用 add\_library，将 minimal-cmake::game-of-life 作为一个导入目标(imported target)，并使用 set\_target\_properties 将我们填充的变量与 minimal-cmake::game-of-life 目标关联起来：
 
 \begin{cmake}
 if(mc-gol_FOUND AND NOT TARGET minimal-cmake::game-of-life)
@@ -38,7 +38,7 @@ if(mc-gol_FOUND AND NOT TARGET minimal-cmake::game-of-life)
 endif()
 \end{cmake}
 
-上面这两条命令，与 CMake 在 ch7/part-7/lib/gol/install/lib/cmake/mc-gol 目录下的 mc-gol-config-debug/release.cmake 和 mc-gol-config.cmake 文件中为我们自动生成的命令非常相似。为了保持简洁，我们这里并没有做太多额外的处理来应对不同的构建配置（如 Debug 与 Release）或库的类型（静态库与动态库），但如果需要的话，这些其实都是可以实现的。
+上面这两条命令，与 CMake 在 ch7/part-7/lib/gol/install/lib/cmake/mc-gol 目录下的 mc-gol-config-debug/release.cmake 和 mc-gol-config.cmake 文件中为我们自动生成的命令非常相似。为了保持简洁，我们这里并没有做太多额外的处理来应对不同的构建配置(如 Debug 与 Release)或库的类型(静态库与动态库)，但如果需要的话，这些其实都是可以实现的。
 
 倒数第二步是让 CMake 知道去哪里找到我们新创建的 Findmc-gol.cmake 文件，并填好 mc-gol\_PATH 这个变量。我们在 ch7/part-7/app/CMakePresets.json 中完成了这两件事：通过更新 CMAKE\_MODULE\_PATH 来包含我们新的查找模块文件所在的路径，并将 mc-gol\_PATH 设置为我们的库文件存放的位置：
 
@@ -49,7 +49,7 @@ endif()
 }
 \end{json}
 
-最后的改动是在 ch7/part-7/app 目录下的 CMakeLists.txt 文件中，在这里我们必须为 mc-gol 显式指定使用 MODULE（模块模式），而不是之前的 CONFIG（配置模式）：
+最后的改动是在 ch7/part-7/app 目录下的 CMakeLists.txt 文件中，在这里我们必须为 mc-gol 显式指定使用 MODULE(模块模式)，而不是之前的 CONFIG(配置模式)：
 
 \begin{cmake}
 find_package(mc-gol MODULE REQUIRED)
@@ -63,7 +63,7 @@ find_package(mc-gol MODULE REQUIRED)
 ...
 \end{shell}
 
-很可能我们并不需要经常去编写查找模块（find module）文件，但在紧要关头，它们确实能提供极大的帮助。虽然让 CMake 替我们完成生成和安装配置文件这种繁重的工作肯定是首选方案，但如果条件不允许的话，使用查找模块也不失为一个实用的变通办法。
+很可能我们并不需要经常去编写查找模块(find module)文件，但在紧要关头，它们确实能提供极大的帮助。虽然让 CMake 替我们完成生成和安装配置文件这种繁重的工作肯定是首选方案，但如果条件不允许的话，使用查找模块也不失为一个实用的变通办法。
 
 
 

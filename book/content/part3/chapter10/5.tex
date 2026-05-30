@@ -8,11 +8,11 @@ set_target_properties(
   ${PROJECT_NAME} PROPERTIES MACOSX_BUNDLE TRUE)
 \end{cmake}
 
-这样做之后，在 build/<preset>/<config>  文件夹中会生成一个名为 Minimal CMake - Game of Life.app 的文件，而不再是我们目前看到的那个可执行文件以及一堆零散的文件（包括库和资源）。事实上，这个 .app 文件本质上就是一个装着所有这些文件的文件夹；唯一的区别在于，它被打包成了一个稍微整洁一点的“包裹”。
+这样做之后，在 build/<preset>/<config>  文件夹中会生成一个名为 Minimal CMake - Game of Life.app 的文件，而不再是我们目前看到的那个可执行文件以及一堆零散的文件(包括库和资源)。事实上，这个 .app 文件本质上就是一个装着所有这些文件的文件夹；唯一的区别在于，它被打包成了一个稍微整洁一点的“包裹”。
 
-如果你在 Finder（访达）里右键点击这个 .app 文件并选择“显示包内容”，就能清楚地看到我们所有的文件最终都放在了哪里。为了支持这种结构，我们对 CMakeLists.txt 文件做了一些修改（完整示例请参见 ch10/part-3/app/CMakeLists.txt）。
+如果你在 Finder(访达)里右键点击这个 .app 文件并选择“显示包内容”，就能清楚地看到我们所有的文件最终都放在了哪里。为了支持这种结构，我们对 CMakeLists.txt 文件做了一些修改(完整示例请参见 ch10/part-3/app/CMakeLists.txt)。
 
-可执行程序本身会被放在一个名为 MacOS 的文件夹里，而我们的共享库（.dylib 文件）则会被添加到一个名为 Frameworks 的文件夹中。最后，我们的着色器（以及 .icns 图标文件）会被放入一个名为 Resources 的文件夹。这种目录布局是 macOS 应用程序的标准规范，CMake 让实现这种支持变得相对简单。这里值得一提的是，我们在 set\_target\_properties 的 INSTALL\_RPATH 命令中做了一个小小的更新，将 Frameworks 也加入到了搜索路径中：
+可执行程序本身会被放在一个名为 MacOS 的文件夹里，而我们的共享库(.dylib 文件)则会被添加到一个名为 Frameworks 的文件夹中。最后，我们的着色器(以及 .icns 图标文件)会被放入一个名为 Resources 的文件夹。这种目录布局是 macOS 应用程序的标准规范，CMake 让实现这种支持变得相对简单。这里值得一提的是，我们在 set\_target\_properties 的 INSTALL\_RPATH 命令中做了一个小小的更新，将 Frameworks 也加入到了搜索路径中：
 
 \begin{cmake}
 $<$<PLATFORM_ID:Darwin>:@loader_path;@loader_path/../Frameworks>
@@ -31,7 +31,7 @@ add_dependencies(
   ${PROJECT_NAME} create_frameworks_directory)
 \end{cmake}
 
-我们使用了 add\_dependencies 来确保这一步发生在主可执行程序构建之前（\verb|${PROJECT_NAME}| 会依赖于 create\_frameworks\_directory 这个目标，从而保证 create\_frameworks\_directory 优先执行）。
+我们使用了 add\_dependencies 来确保这一步发生在主可执行程序构建之前(\verb|${PROJECT_NAME}| 会依赖于 create\_frameworks\_directory 这个目标，从而保证 create\_frameworks\_directory 优先执行)。
 
 在 macOS 捆绑包的情况下，我们可以省去大量的 install 命令，因为它内部会自动处理所有文件的复制和定位；对于安装步骤，我们只需要简单地安装 BUNDLE 即可：
 
@@ -39,7 +39,7 @@ add_dependencies(
 install(TARGETS ${PROJECT_NAME}
 \end{cmake}
 
-我们还做了一些 macOS 捆绑包特有的其他修改，这些代码都被包裹在一个 if(APPLE) 条件块里。我们使用了 CMake 的 set\_source\_files\_properties 命令来设置各种文件的打包位置（包括我们的着色器文件 vs\_vertcol.bin 和 fs\_vertcol.bin，以及一个新加入的 gol.icns 图标文件）。它们会被复制到捆绑包（也就是 .app 文件）内部 Contents 文件夹下的 Resources/shader 目录和 Resources 目录中。
+我们还做了一些 macOS 捆绑包特有的其他修改，这些代码都被包裹在一个 if(APPLE) 条件块里。我们使用了 CMake 的 set\_source\_files\_properties 命令来设置各种文件的打包位置(包括我们的着色器文件 vs\_vertcol.bin 和 fs\_vertcol.bin，以及一个新加入的 gol.icns 图标文件)。它们会被复制到捆绑包(也就是 .app 文件)内部 Contents 文件夹下的 Resources/shader 目录和 Resources 目录中。
 
 下面的代码片段展示了具体是如何实现的：
 
@@ -52,7 +52,7 @@ set_source_files_properties(
   PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
 \end{cmake}
 
-我们还需要把这些文件添加到应用程序的目标（target）中，以确保它们被包含在构建里；为此，我们会使用大家熟悉的 target\_sources 命令：
+我们还需要把这些文件添加到应用程序的目标(target)中，以确保它们被包含在构建里；为此，我们会使用大家熟悉的 target\_sources 命令：
 
 \begin{cmake}
 target_sources(
@@ -60,7 +60,7 @@ target_sources(
     shader/build/fs_vertcol.bin packaging/macos/gol.icns)
 \end{cmake}
 
-既然我们现在是直接构建 macOS 捆绑包了（通过将 MACOSX\_BUNDLE 设为 TRUE），CMake 就会使用一个名为 MacOSXBundleInfo.plist.in 的 Info.plist 模板文件，而不再需要我们自己创建。该模板位于 /Applications/CMake.app/Contents/share/cmake-3.28/Modules 目录下（即 CMAKE\_MODULE\_PATH）。随后，我们就可以使用 set\_target\_properties 来设置若干 MACOSX\_BUNDLE\_ 属性，以覆盖模板中的默认值（完整列表请参阅 CMake 官方文档\url{https://cmake.org/cmake/help/latest/prop_tgt/MACOSX_BUNDLE_INFO_PLIST.html}）。
+既然我们现在是直接构建 macOS 捆绑包了(通过将 MACOSX\_BUNDLE 设为 TRUE)，CMake 就会使用一个名为 MacOSXBundleInfo.plist.in 的 Info.plist 模板文件，而不再需要我们自己创建。该模板位于 /Applications/CMake.app/Contents/share/cmake-3.28/Modules 目录下(即 CMAKE\_MODULE\_PATH)。随后，我们就可以使用 set\_target\_properties 来设置若干 MACOSX\_BUNDLE\_ 属性，以覆盖模板中的默认值(完整列表请参阅 CMake 官方文档\url{https://cmake.org/cmake/help/latest/prop_tgt/MACOSX_BUNDLE_INFO_PLIST.html})。
 
 在我们的例子中，我们设置了一些通常很有用的属性。其中，MACOSX\_BUNDLE\_ICON\_FILE 尤为关键，它能确保我们的应用程序拥有一个独特的外观图标。以下是该命令的一个子集示例：
 
@@ -84,9 +84,9 @@ set_target_properties(
 cpack --config build/multi-ninja/CPackConfig.cmake -B package -G DragNDrop
 \end{shell}
 
-既然我们只是在创建一个简单的安装程序，那么就没有必要为 CPACK\_DMG\_... 这一系列变量添加任何重写设置。正如前面在讨论 Bundle 生成器时所提到的，这些值可以用来进一步定制 macOS 磁盘映像（例如，可以使用 CPACK\_DMG\_DS\_STORE 来引用一个自定义的 .DS\_Store 文件，从而提供自定义的布局；欲了解更多信息，请参阅 CMake 官方文档 \url{https://cmake.org/cmake/help/latest/cpack_gen/dmg.html} 以及 ch10/part-4/app 中的示例）。值得强调的是，我们之前使用的 Bundle 生成器实际上是从 DragNDrop 继承而来的，这就是为什么在使用 Bundle 生成器时，CPACK\_DMG\_... 这些设置也同样可以用来定制 .dmg 文件的原因。
+既然我们只是在创建一个简单的安装程序，那么就没有必要为 CPACK\_DMG\_... 这一系列变量添加任何重写设置。正如前面在讨论 Bundle 生成器时所提到的，这些值可以用来进一步定制 macOS 磁盘映像(例如，可以使用 CPACK\_DMG\_DS\_STORE 来引用一个自定义的 .DS\_Store 文件，从而提供自定义的布局；欲了解更多信息，请参阅 CMake 官方文档 \url{https://cmake.org/cmake/help/latest/cpack_gen/dmg.html} 以及 ch10/part-4/app 中的示例)。值得强调的是，我们之前使用的 Bundle 生成器实际上是从 DragNDrop 继承而来的，这就是为什么在使用 Bundle 生成器时，CPACK\_DMG\_... 这些设置也同样可以用来定制 .dmg 文件的原因。
 
-对于那些将通过 Finder 进行安装和启动的 macOS 应用程序来说，采用 MACOSX\_BUNDLE 方式非常有用，是一个明智的选择。然而，这样做确实会让维护一个跨平台的应用程序变得稍微复杂一些，因为不同平台之间的行为差异相当大。至于你最终是否选择使用它，将取决于你的具体用例。希望展示这两种方法如何被使用对你有所帮助（ch10/part-3/app 中包含了完整的参考示例）。为了保持 Windows、macOS 和 Linux 之间的一致性，在本章的剩余部分，我们将切换回 part-2 中展示的方法。
+对于那些将通过 Finder 进行安装和启动的 macOS 应用程序来说，采用 MACOSX\_BUNDLE 方式非常有用，是一个明智的选择。然而，这样做确实会让维护一个跨平台的应用程序变得稍微复杂一些，因为不同平台之间的行为差异相当大。至于你最终是否选择使用它，将取决于你的具体用例。希望展示这两种方法如何被使用对你有所帮助(ch10/part-3/app 中包含了完整的参考示例)。为了保持 Windows、macOS 和 Linux 之间的一致性，在本章的剩余部分，我们将切换回 part-2 中展示的方法。
 
 
 

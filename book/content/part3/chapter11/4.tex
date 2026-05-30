@@ -2,9 +2,9 @@
 
 \mySubsubsection{11.4.1}{Visual Studio}
 
-如果在 Windows 平台上进行开发，使用功能完备的 Visual Studio 集成开发环境往往会带来极大便利。Visual Studio 社区版完全免费，并为 C++ 开发提供了丰富的实用功能（安装方法请参阅第 1 章“入门指南”）。
+如果在 Windows 平台上进行开发，使用功能完备的 Visual Studio 集成开发环境往往会带来极大便利。Visual Studio 社区版完全免费，并为 C++ 开发提供了丰富的实用功能(安装方法请参阅第 1 章“入门指南”)。
 
-然而，在 Visual Studio 中直接运行项目时（尤其是本书前半部分的示例），可能会遇到运行结果不符合预期的情况。其原因在于：Visual Studio 默认将可执行文件所在的目录作为工作目录，而非我们在第 10 章“打包项目以便分享”之前一直依赖的项目根目录（这是因为我们此前通常通过命令行启动程序）。
+然而，在 Visual Studio 中直接运行项目时(尤其是本书前半部分的示例)，可能会遇到运行结果不符合预期的情况。其原因在于：Visual Studio 默认将可执行文件所在的目录作为工作目录，而非我们在第 10 章“打包项目以便分享”之前一直依赖的项目根目录(这是因为我们此前通常通过命令行启动程序)。
 
 要验证这一点，可以使用 Visual Studio 生成器来配置项目。具体操作既可以通过后续章节中提供的 vs 预设来完成，也可以直接指定生成器：
 
@@ -13,17 +13,17 @@ cmake --preset vs # option 1
 cmake -B build/vs -G "Visual Studio 17" # option 2
 \end{shell}
 
-根据你所处的 ch<n>/part<n> 目录不同，可能需要先构建第三方依赖项——既可以单独构建，也可以作为超级构建（super build）的一部分来完成。为简化说明，在后续示例中，我们假设你已使用 cmake -{}-preset multi-ninja-super 通过 Ninja 完成项目的配置与构建，随后再执行 cmake -{}-preset vs 来生成 Visual Studio 所需的项目文件。当然，你也可以直接使用 Visual Studio 来执行超级构建，只是耗时可能会比使用 Ninja 稍长一些：
+根据你所处的 ch<n>/part<n> 目录不同，可能需要先构建第三方依赖项——既可以单独构建，也可以作为超级构建(super build)的一部分来完成。为简化说明，在后续示例中，我们假设你已使用 cmake -{}-preset multi-ninja-super 通过 Ninja 完成项目的配置与构建，随后再执行 cmake -{}-preset vs 来生成 Visual Studio 所需的项目文件。当然，你也可以直接使用 Visual Studio 来执行超级构建，只是耗时可能会比使用 Ninja 稍长一些：
 
 \begin{shell}
 cmake -B build/vs -G "Visual Studio 17" -DSUPERBUILD=ON
 \end{shell}
 
-在完成上述任一配置步骤后，若要在 Visual Studio 中打开项目，请进入 build/vs 文件夹并双击 .sln 文件（例如 minimal-cmake\_gameof-life\_window.sln）。进入 Visual Studio 后，首先需要查看解决方案资源管理器窗口（默认位于屏幕右侧），并将自动生成的项目设置为“启动项目”（该操作对应于我们的可执行目标）：
+在完成上述任一配置步骤后，若要在 Visual Studio 中打开项目，请进入 build/vs 文件夹并双击 .sln 文件(例如 minimal-cmake\_gameof-life\_window.sln)。进入 Visual Studio 后，首先需要查看解决方案资源管理器窗口(默认位于屏幕右侧)，并将自动生成的项目设置为“启动项目”(该操作对应于我们的可执行目标)：
 
 \myGraphic{0.8}{content/part3/chapter11/images/11.png}{图 11.11：Visual Studio 解决方案资源管理器}
 
-该操作可通过右键单击目标项目，然后选择 “设为启动项目”（Set as Startup Project）来完成：
+该操作可通过右键单击目标项目，然后选择 “设为启动项目”(Set as Startup Project)来完成：
 
 \myGraphic{0.8}{content/part3/chapter11/images/12.png}{图 11.12：Visual Studio“设为启动项目”右键菜单}
 
@@ -39,13 +39,13 @@ set_property(
     PROPERTY VS_STARTUP_PROJECT ${PROJECT_NAME})
 \end{cmake}
 
-如需了解有关此命令的更多信息，请参阅 \url{https://cmake.org/cmake/help/latest/prop_dir/VS_STARTUP_PROJECT.html}；有关所有 CMake 属性（包括所有 VS\_ 特定属性）的完整列表，请参考 \url{https://cmake.org/cmake/help/latest/manual/cmake-properties.7.html}。
+如需了解有关此命令的更多信息，请参阅 \url{https://cmake.org/cmake/help/latest/prop_dir/VS_STARTUP_PROJECT.html}；有关所有 CMake 属性(包括所有 VS\_ 特定属性)的完整列表，请参考 \url{https://cmake.org/cmake/help/latest/manual/cmake-properties.7.html}。
 
-要构建并启动应用程序，可以使用屏幕顶部中央的“本地 Windows 调试器”选项，或按 F5 键（若仅构建而不运行，请按 F7）：
+要构建并启动应用程序，可以使用屏幕顶部中央的“本地 Windows 调试器”选项，或按 F5 键(若仅构建而不运行，请按 F7)：
 
 \myGraphic{0.8}{content/part3/chapter11/images/14.png}{图 11.14：Visual Studio 配置与启动选项}
 
-请记住，如果以本书后续章节作为示例，务必选择与第三方依赖项构建时所用的配置相匹配的配置。若依赖项是以 Debug 模式构建的，却尝试以 Release 模式构建应用程序（或反之），则可能会遇到链接器错误。
+请记住，如果以本书后续章节作为示例，务必选择与第三方依赖项构建时所用的配置相匹配的配置。若依赖项是以 Debug 模式构建的，却尝试以 Release 模式构建应用程序(或反之)，则可能会遇到链接器错误。
 
 当所有内容构建完成且可执行文件能够运行后，在第 2 章至第 9 章的所有示例中，您将看到打印出以下错误消息：
 
@@ -53,7 +53,7 @@ set_property(
 Shaders not found. Have you built them using compile-shader-<platform>.sh/bat script?
 \end{shell}
 
-这是因为应用程序会在 build/vs/<config> 文件夹中查找资源（着色器）文件，而不是在我们通常通过终端运行时所在的项目根目录。
+这是因为应用程序会在 build/vs/<config> 文件夹中查找资源(着色器)文件，而不是在我们通常通过终端运行时所在的项目根目录。
 
 我们在第 10 章中已经了解过一种解决此问题的方法，但如果尚未进行到该阶段，一个实用的变通方案是使用名为 CMAKE\_VS\_DEBUGGER\_WORKING\_DIRECTORY 的 CMake 缓存变量来设置 Visual Studio 中的工作目录位置。这可以通过为整个项目设置 CMAKE\_VS\_DEBUGGER\_WORKING\_DIRECTORY 来实现，或者针对特定目标在 CMakeLists.txt 文件中添加以下命令：
 
@@ -64,24 +64,24 @@ set_target_properties(
     VS_DEBUGGER_WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 \end{cmake}
 
-添加此内容后，我们需要重新配置 CMake（运行 cmake -{}-preset vs）。如果 Visual Studio 处于打开状态，它会弹出一个提示框，告知解决方案已更改并需要重新加载。
+添加此内容后，我们需要重新配置 CMake(运行 cmake -{}-preset vs)。如果 Visual Studio 处于打开状态，它会弹出一个提示框，告知解决方案已更改并需要重新加载。
 
 选择“全部重新加载”，然后在 Visual Studio 中再次构建并运行。应用程序现在应该能够成功运行，因为它会在我们预期的位置查找着色器文件。当项目进入可分享阶段时，不建议继续使用此方法；第 10 章“打包项目以便共享”中介绍的技术更为合适，但在开发初期，这是一个非常实用的工具。
 
-Visual Studio 是一款出色的工具，如果您在 Windows 平台上进行开发，非常值得深入探索。其调试功能、性能分析工具以及代码分析支持均具备很高的质量，在开发大型复杂项目时能提供极大的帮助。此外，与 Visual Studio Code 一样，Visual Studio 也支持对 CMake 脚本进行调试（更多信息请参阅 \url{https://learn.microsoft.com/en-us/cpp/build/configure-cmake-debugging-sessions}）。
+Visual Studio 是一款出色的工具，如果您在 Windows 平台上进行开发，非常值得深入探索。其调试功能、性能分析工具以及代码分析支持均具备很高的质量，在开发大型复杂项目时能提供极大的帮助。此外，与 Visual Studio Code 一样，Visual Studio 也支持对 CMake 脚本进行调试(更多信息请参阅 \url{https://learn.microsoft.com/en-us/cpp/build/configure-cmake-debugging-sessions})。
 
 \mySubsubsection{11.4.2}{Xcode}
 
 Xcode 是 macOS 平台的默认开发环境。使用 CMake 的 Xcode 生成器，可以方便地通过 Xcode 来调试和启动您的应用程序。此外，Xcode 还提供了用于配置 Info.plist 文件的实用工具，相关内容已在第 10 章“打包项目以便共享”中进行了讨论。
 
-要为 Xcode 生成项目，您可以使用我们之前定义的 CMake 预设，也可以手动指定生成器名称（在尝试此操作前，请确保已安装 Xcode）：
+要为 Xcode 生成项目，您可以使用我们之前定义的 CMake 预设，也可以手动指定生成器名称(在尝试此操作前，请确保已安装 Xcode)：
 
 \begin{shell}
 cmake --preset xcode # option 1
 cmake -B build/xcode -G Xcode # option 2
 \end{shell}
 
-要打开 Xcode 项目，请导航至 build/xcode 目录（可通过 Finder 或终端进入），然后打开扩展名为 .xcodeproj 的文件（例如 minimal-cmake\_game-of-life\_window.xcodeproj）。
+要打开 Xcode 项目，请导航至 build/xcode 目录(可通过 Finder 或终端进入)，然后打开扩展名为 .xcodeproj 的文件(例如 minimal-cmake\_game-of-life\_window.xcodeproj)。
 
 与 Visual Studio 类似，我们需要将工作目录更改为项目根目录，以确保前面部分示例能够正常运行。幸运的是，这一操作非常简单，其方式与在 Visual Studio 中设置 VS\_DEBUGGER\_WORKING\_DIRECTORY 类似。
 
@@ -106,7 +106,7 @@ set_target_properties(
 
 CLion 是 JetBrains 推出的一款功能完备的 C++ IDE，对 CMake 提供了出色的支持。与 Visual Studio 或 Xcode 不同，您无需为其生成解决方案或项目文件，只需直接打开包含项目根 CMakeLists.txt 文件的文件夹即可。CLion 会将项目特定的设置存储在隐藏的 .idea 文件夹中。与 Visual Studio Code 非常类似，在 CLion 中使用 CMake 最便捷的方式之一就是利用我们现有的 CMake 预设。不过，CLion 目前仅支持最高版本为 6 的 CMake 预设，因此我们需要将预设版本从 8 降至 6，以确保一切正常运行。完成此更改后，即可加载我们已定义的 CMake 预设及其所有正确配置。
 
-由于 CLion 默认不支持超级构建（super builds），建议在 CLion 外部单独构建超级构建配置，然后在 CLion 中使用常规预设进行开发。
+由于 CLion 默认不支持超级构建(super builds)，建议在 CLion 外部单独构建超级构建配置，然后在 CLion 中使用常规预设进行开发。
 
 一旦配置得当，IDE 能极大提升开发效率，但掌握它们需要时间，且学习曲线相对陡峭，同时每个 IDE 都有其独特的怪癖和特性。了解如何在没有 IDE 的情况下进行开发固然有用，但也请勇于尝试这些工具，探索它们所能提供的强大功能。
 
