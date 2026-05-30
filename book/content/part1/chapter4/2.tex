@@ -143,7 +143,7 @@ add_library(${PROJECT_NAME} SHARED)
 target_sources(${PROJECT_NAME} PRIVATE src/array.c)
 \end{cmake}
 
-这里我们仍然使用 PRIVATE，因为 array.c 属于实现细节，我们不希望——也没有必要——让它被重新编译。唯一的区别在于，我们现在引用的是它的新路径。
+这里我们仍然使用 PRIVATE，因为 array.c 属于实现细节，我们不希望 --- 也没有必要 --- 让它被重新编译。唯一的区别在于，我们现在引用的是它的新路径。
 
 剩下的这个新命令是 target\_include\_directories(我们在第3章中探讨链接依赖项时曾简要提及过)：
 
@@ -157,7 +157,7 @@ target_include_directories(
 
 \mySubsubsection{4.2.4}{生成器表达式}
 
-回顾前面提到的 target\_include\_directories 命令，其第三行初看可能有些陌生。这里用到的是 CMake 提供的一项特性——生成器表达式(generator expressions)。如果我们暂时去掉生成器表达式，该命令看起来会是这样：
+回顾前面提到的 target\_include\_directories 命令，其第三行初看可能有些陌生。这里用到的是 CMake 提供的一项特性 --- 生成器表达式(generator expressions)。如果我们暂时去掉生成器表达式，该命令看起来会是这样：
 
 \begin{cmake}
 target_include_directories(
@@ -176,7 +176,7 @@ target_include_directories(
 
 这样就确保了应用程序可以通过 \#include  <minimal-cmake/array.h> 来包含 array.h。这一点非常实用，因为这意味着使用者无需手动配置自己的头文件搜索路径；他们只需链接到该目标，便会自动继承这一属性。
 
-提供一个使用示例是个不错的做法——可以是一个小型示例程序，也可以是项目 README 文件中的代码片段——用以展示如何引入该依赖以及对应的头文件路径。虽然用户最终也能自己摸索出来，但你提供的信息越详尽，他们集成和使用你的库就越顺畅，也就越不容易在使用过程中遇到阻碍。
+提供一个使用示例是个不错的做法 --- 可以是一个小型示例程序，也可以是项目 README 文件中的代码片段 --- 用以展示如何引入该依赖以及对应的头文件路径。虽然用户最终也能自己摸索出来，但你提供的信息越详尽，他们集成和使用你的库就越顺畅，也就越不容易在使用过程中遇到阻碍。
 
 让我们回到之前看到的生成器表达式：
 

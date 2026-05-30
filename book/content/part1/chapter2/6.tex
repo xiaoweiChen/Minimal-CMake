@@ -20,7 +20,7 @@ target_sources(${PROJECT_NAME} PRIVATE main.c array/array.c)
 
 \mySubsubsection{2.6.2}{忘记添加文件}
 
-了解以下情况很有帮助：如果我们没有在 CMakeLists.txt 中添加 array.c，却在代码中使用了 array 的相关功能并尝试编译(运行 cmake -{}-build build)，编译阶段虽然能够顺利通过，但随后就会遇到大家都“深恶痛绝”的问题——链接错误。以下输出便展示了这一情况：
+了解以下情况很有帮助：如果我们没有在 CMakeLists.txt 中添加 array.c，却在代码中使用了 array 的相关功能并尝试编译(运行 cmake -{}-build build)，编译阶段虽然能够顺利通过，但随后就会遇到大家都“深恶痛绝”的问题 --- 链接错误。以下输出便展示了这一情况：
 
 \begin{shell}
 ld: Undefined symbols:

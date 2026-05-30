@@ -172,7 +172,7 @@ endif()
 
 当一个 CMake 脚本作为 CMakeLists.txt 文件的一部分被调用时，CMAKE\_SCRIPT\_MODE\_FILE 将不会被设置(也就是所谓的“填充”)，而 CMAKE\_PARENT\_LIST\_FILE 则是包含该脚本的 CMake 文件的完整路径。通过利用这两项检查，我们可以确保只有在文件以脚本模式运行且没有被其他文件包含时，才会执行第一个分支。如果我们知道该文件是从 CMakeLists.txt 文件中调用的，那么只需将 COMPILE\_SHADER\_WORKING\_DIR 设置为 CMAKE\_SOURCE\_DIR(即包含根目录 CMakeLists.txt 文件的文件夹)，一切就能按预期正常工作了。
 
-采用这种方法的话，每次我们进行配置(configure)时都会重新构建着色器。还有一种替代方案可以取代使用 include，那就是使用我们之前遇到过的一个 CMake 命令——add\_custom\_command。借助 add\_custom\_command，我们可以指定一个目标以及命令应该运行的时机(在下面的示例中，我们使用了 POST\_BUILD，以便在我们的应用程序构建完成后触发该命令)。完整的命令如下所示：
+采用这种方法的话，每次我们进行配置(configure)时都会重新构建着色器。还有一种替代方案可以取代使用 include，那就是使用我们之前遇到过的一个 CMake 命令 --- add\_custom\_command。借助 add\_custom\_command，我们可以指定一个目标以及命令应该运行的时机(在下面的示例中，我们使用了 POST\_BUILD，以便在我们的应用程序构建完成后触发该命令)。完整的命令如下所示：
 
 \begin{cmake}
 add_custom_command(

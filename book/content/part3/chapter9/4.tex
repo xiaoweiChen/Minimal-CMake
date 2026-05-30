@@ -56,7 +56,7 @@ option(MC_GOL_APP_BUILD_TESTING "Enable testing" OFF)
 
 这个选项默认是关闭的(OFF)，但如果用户在配置时传入 \verb|-DMC_GOL_APP_BUILD_TESTING=ON|(或者在 CMake 预设中添加或更新此设置)，测试功能就会被启用。就像本章早些时候为库添加测试一样，测试目标本身也被包裹在 \verb|if (MC_GOL_APP_BUILD_TESTING)| 条件判断中。
 
-因为我们是在测试一个应用程序而不是一个库，所以不能像以前那样简单地添加一个新的测试目标并链接到我们的应用程序上——毕竟 CMake 不允许直接链接到可执行文件。因此，我们必须重新编译一遍应用程序，只不过这次要开启测试代码。为了避免在 app/CMakeLists.txt 文件中写太多重复的代码，我们引入了一个名为 \verb|${PROJECT_NAME}-common| 的新 INTERFACE 目标。INTERFACE 目标允许你指定一些使用要求，包括源文件、编译定义、依赖库等等。这个目标本身不会被构建，但其他目标(在我们的例子中就是常规的应用程序和测试版应用程序)只需通过调用 target\_link\_libraries 关联这个新的 \verb|${PROJECT_NAME}-common| 目标即可直接使用它。
+因为我们是在测试一个应用程序而不是一个库，所以不能像以前那样简单地添加一个新的测试目标并链接到我们的应用程序上 --- 毕竟 CMake 不允许直接链接到可执行文件。因此，我们必须重新编译一遍应用程序，只不过这次要开启测试代码。为了避免在 app/CMakeLists.txt 文件中写太多重复的代码，我们引入了一个名为 \verb|${PROJECT_NAME}-common| 的新 INTERFACE 目标。INTERFACE 目标允许你指定一些使用要求，包括源文件、编译定义、依赖库等等。这个目标本身不会被构建，但其他目标(在我们的例子中就是常规的应用程序和测试版应用程序)只需通过调用 target\_link\_libraries 关联这个新的 \verb|${PROJECT_NAME}-common| 目标即可直接使用它。
 
 下面是来自 ch9/part-3/app/CMakeLists.txt 中使用这种方法的一个代码片段：
 
@@ -106,7 +106,7 @@ target_compile_definitions(
 #endif
 \end{cpp}
 
-我们在 main.cpp 文件的顶部对 RegisterGolTests 函数进行了前向声明，并将它的具体实现放在了一个名为 gol-tests.cpp 的独立文件中——这个文件我们只包含在测试目标里：
+我们在 main.cpp 文件的顶部对 RegisterGolTests 函数进行了前向声明，并将它的具体实现放在了一个名为 gol-tests.cpp 的独立文件中 --- 这个文件我们只包含在测试目标里：
 
 \begin{cmake}
 target_sources(

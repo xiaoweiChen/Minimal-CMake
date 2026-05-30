@@ -3,7 +3,7 @@
 
 在刚才那个 mc-array 的例子中，幸运的是我们在添加安装支持时完全不需要操心任何依赖问题。不过一旦涉及到了依赖，情况就会变得稍微复杂一些；但只要我们理解了其中的原理和需求，其实处理起来也并没有多麻烦。
 
-为了更深入地理解这一点，我们将目光转向位于 ch7/part-2/lib/gol 目录下的“生命游戏”库——mc-gol。如果能像 mc-array 一样为这个库也加上安装支持就太好了。所以，如果我们把刚才演示过的那三条 CMake 安装命令复制过来，添加到 ch7/part-2/lib/gol/CMakeLists.txt 的底部，同时在文件顶部加上 include(GNUInstallDirs)，并更新带有 INSTALL\_INTERFACE 的 target\_include\_directories，我们就能看看会发生什么了(具体的改动可以参见 part-3)。
+为了更深入地理解这一点，我们将目光转向位于 ch7/part-2/lib/gol 目录下的“生命游戏”库 --- mc-gol。如果能像 mc-array 一样为这个库也加上安装支持就太好了。所以，如果我们把刚才演示过的那三条 CMake 安装命令复制过来，添加到 ch7/part-2/lib/gol/CMakeLists.txt 的底部，同时在文件顶部加上 include(GNUInstallDirs)，并更新带有 INSTALL\_INTERFACE 的 target\_include\_directories，我们就能看看会发生什么了(具体的改动可以参见 part-3)。
 
 如果我们在 ch7/part-2/lib/gol 目录下配置、构建并安装该库的共享版本(通过设置 MC\_GOL\_SHARED=ON)，一切都会按预期正常运行；但如果我们尝试去构建该库的静态版本，就会发现 CMake 报了三个错误：
 
@@ -153,7 +153,7 @@ cmake --build build/multi-ninja
 
 至于第三方依赖库，只需在 third-party 文件夹中运行 cmake -B build -G <生成器> 和 cmake -{}-build build，剩下的交给 ExternalProject\_Add 去自动处理 SDL2 和 bgfx 就可以了。最后还有一件事别忘了：如果你还没编译着色器的话，记得编译一下(可以在构建并安装好 bgfx 之后，从 app 文件夹里运行对应平台的批处理或 Shell 脚本来完成)。
 
-最终的回报将是看到一个升级版的“生命游戏”应用程序——得益于我们全新的 mc-draw 库，它现在拥有了更赏心悦目的配色和网格线。
+最终的回报将是看到一个升级版的“生命游戏”应用程序 --- 得益于我们全新的 mc-draw 库，它现在拥有了更赏心悦目的配色和网格线。
 
 \myGraphic{0.8}{content/part2/chapter7/images/1.png}{图 7.1：升级版的“生命游戏”应用程序}
 
