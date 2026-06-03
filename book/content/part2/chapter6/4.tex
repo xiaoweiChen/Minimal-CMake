@@ -14,13 +14,13 @@ find\_package 命令是一个极其有用的工具，能帮我们把外部依赖
 
 find\_package 命令可以在两种搜索模式下运行：Config 模式(配置模式)或 Module 模式(模块模式)。我们将依次来看看这两种模式，先从我们最常使用的 Config 模式开始。
 
-\mySamllsectionNoContent{配置模式}
+\mySmallsectionNoContent{配置模式}
 
 我们可以把 Config 模式(配置模式)看作是 CMake 搜索依赖包的“原生”方式。当某个依赖项本身也是使用 CMake 构建并安装的，就应该使用这种模式。作为安装流程的一部分，CMake 会生成一个名为 <package-name>-config.cmake 或 <PackageName>Config.cmake 的文件，而这正是 CMake 在搜索时会寻找的目标。这个文件包含了使用该库所需的所有相关信息(比如编译产物的存放位置、头文件包含路径等等)。
 
 如果你想看看为 SDL 2 生成的这个文件长什么样，可以在构建并安装完 SDL 2 后，前往 ch6/part-1/third-party/install/lib/cmake/SDL2/SDL2Config.cmake 查看。暂时不用太纠结于文件里的具体内容；因为 SDL 2 是一个相当复杂的依赖项，所以里面的逻辑比较多。我们目前只需要理解这个文件的存在以及它为什么是必需的就可以了。等到后面我们安装自己的库时，会再更详细地一步步拆解其中的细节。
 
-\mySamllsectionNoContent{模块模式}
+\mySmallsectionNoContent{模块模式}
 
 find\_package 运行的第二种搜索模式叫做 Module 模式(模块模式)。在这种模式下，CMake 不会去查找配置文件，而是会去寻找一个名为 Find<PackageName>.cmake 的文件。CMake 会在几个默认的位置(记录在 CMAKE\_MODULE\_PATH 中)搜索这些文件。如果我们的 Find<PackageName>.cmake 文件存放在其他位置，也可以手动向 CMAKE\_MODULE\_PATH 添加更多的搜索路径。
 

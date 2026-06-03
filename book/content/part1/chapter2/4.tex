@@ -46,7 +46,7 @@ cmake -B build -G <new-generator> --fresh
 
 既然我们已经了解了如何指定生成器，现在可以讨论本章的最后一个主题：配置(configs，这是一个与生成器本身密不可分的概念)。生成器分为两类：单配置生成器和多配置生成器。实际上，我们之前已经各接触过一种了。Make 属于单配置生成器，我们在未指定任何参数时构建的默认配置为 Debug。而 Visual Studio 则是多配置生成器，这也解释了为什么之前在 Windows 上运行示例时，我们需要在 build/ 文件夹内进一步指定 Debug/ 子文件夹，而不能仅使用 build/ 文件夹(即路径为 buildDebugminimal-cmake.exe，而非 build/minimal-cmake)。
 
-\mySamllsectionNoContent{单配置生成器}
+\mySmallsectionNoContent{单配置生成器}
 
 对于单配置生成器，在运行 cmake -B build 时，我们可以传递一个额外的参数来设置名为 CMAKE\_BUILD\_TYPE 的 CMake 变量。这通过 -D 选项来实现，用于定义 CMake 变量并覆盖其默认值(无论该默认值是由 CMake 本身设定的，还是我们在 CMakeLists.txt 文件中指定的)。为了明确指定配置/构建类型，我们可以这样编写：
 
@@ -69,7 +69,7 @@ cmake -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release
 
 接下来，让我们探讨多配置生成器。
 
-\mySamllsectionNoContent{多配置生成器}
+\mySmallsectionNoContent{多配置生成器}
 
 对于多配置生成器，CMAKE\_BUILD\_TYPE 变量不再生效，配置类型改为在构建时指定，而非在配置阶段指定。这也避免了前文提到的问题，即不同构建类型的产物可能会相互覆盖。
 

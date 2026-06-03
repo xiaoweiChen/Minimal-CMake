@@ -177,7 +177,7 @@ target_sources(${PROJECT_NAME} PRIVATE main.c)
 
 关于 target\_sources 命令，我们用它来指定要为该目标构建的源文件。main.c 前面的参数用于控制源文件的可见性或作用域。在大多数情况下，我们应在此处使用 PRIVATE，表示仅当前目标会构建该源文件。另外两个作用域参数分别是：PUBLIC(当前目标及其依赖者都会使用该源文件)和 INTERFACE(仅依赖当前目标的其他目标会使用)。我们将来还会再次讨论这些关键字(在讲解库时)，因为它们出现在所有 target\_ 命令中，并具有多种用途。
 
-\mySamllsectionNoContent{设置语言特性}
+\mySmallsectionNoContent{设置语言特性}
 
 最后，让我们明确指定所使用的语言版本：
 

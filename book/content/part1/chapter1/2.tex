@@ -2,89 +2,91 @@
 
 在本节中，我们将介绍如何安装在 Windows 上使用 CMake 构建应用程序所需的一切工具。
 
-首先，你需要一个 C/C++ 编译器。如果你还没有安装编译器，一个不错的选择是安装 Visual Studio(你可以从 \url{https://visualstudio.microsoft.com/vs/community/} 下载 Visual Studio 2022 社区版)。
+首先，需要一个 C/C++ 编译器。如果还没有安装编译器，可以选择安装 Visual Studio(可以从 \url{https://visualstudio.microsoft.com/vs/community/} 下载 Visual Studio 2022 社区版)。
 
-Visual Studio 是一个集成开发环境，它自带了微软用于 Windows 的 C++ 编译器(cl.exe)。虽然我们不会直接讲解 Visual Studio 的使用(如果你喜欢使用它，完全可以，相关简要说明请参见第 11 章)，但我们会讲解如何生成 Visual Studio 解决方案文件以及如何调用 MSBuild 来构建项目。为了尽可能保持操作的一致性，大多数示例我们将使用 Visual Studio Code。这主要是出于方便考虑，如果你对其他工具更得心应手，请随意使用。随着 CMake 越来越受欢迎，Visual Studio 对 CMake 的支持也大大增强，如果你主要在 Windows 上进行开发，这非常值得去深入研究。
+Visual Studio 是一个集成开发环境，自带了微软用于 Windows 的 C++ 编译器(cl.exe)。虽然不会直接讲解 Visual Studio 的使用(如果你喜欢使用它，完全可以，相关简要说明请参见第 11 章)，但我们会讲解如何生成 Visual Studio 解决方案文件，以及如何调用 MSBuild 来构建项目。为了尽可能保持操作的一致性，本书中大多数示例将使用 Visual Studio Code。随着 CMake 越来越受欢迎，Visual Studio 对 CMake 的支持也大大增强，如果你主要在 Windows 上进行开发，这个工具非常值得去深入研究。
 
 \begin{myNotice}{Visual Studio 和 Visual Studio Code}
-虽然名字听起来很像，但 Visual Studio 和 Visual Studio Code 其实是两款截然不同的软件。
+虽然名字听起来很像，但 Visual Studio 和 Visual Studio Code 其实是两款不同的软件。
 
-Visual Studio 是微软推出的一款集成开发环境(IDE)，主要在 Windows 上运行(另外还有一款容易让人混淆的 macOS 版 Visual Studio，但它与 Windows 版的应用差异很大)。Visual Studio 通常被用来开发 Windows 平台的 C++ 或 .NET(C\#,F\# 和 Visual Basic)应用程序。
+Visual Studio 是微软推出的一款集成开发环境(IDE)，主要在 Windows 上运行(另外还有一款容易让人混淆的 macOS 版 Visual Studio，它与 Windows 版的应用差异很大)。Visual Studio 通常用来开发 Windows 平台的 C++ 或 .NET(C\#,F\# 和 Visual Basic)应用程序。
 
-而另一方面，Visual Studio Code 是一款可以在 Windows、macOS 和 Linux 上运行的跨平台代码编辑器。它拥有极其丰富的扩展库，能够支持各种不同的编程语言。它在 Web 开发领域非常受欢迎，对 TypeScript 和 JavaScript 有着极佳的支持；同时，通过微软官方的 C/C++ 扩展，它也为 C++ 提供了非常稳健的支持。本书将全程使用 Visual Studio Code。
+而另一方面，Visual Studio Code 是一款可以在 Windows、macOS 和 Linux 上运行的跨平台代码编辑器。拥有极其丰富的扩展库，能够支持各种不同的编程语言。它在 Web 开发领域非常受欢迎，对 TypeScript 和 JavaScript 有着极佳的支持；同时，通过微软官方的 C/C++ 扩展，它也为 C++ 提供了非常稳健的支持。本书将全程使用 Visual Studio Code。
 \end{myNotice}
 
-打开 Visual Studio 安装程序，然后选择 Visual Studio Community 2022(如果你阅读本书时已经有更新的版本发布，也欢迎直接下载那个新版本)。
+打开 Visual Studio 安装程序，然后选择 Visual Studio Community 2022(可以直接下载最新的版本)。
 
-\myGraphic{0.8}{content/part1/chapter1/images/1.png}{图 1.1：Visual Studio 安装程序版本选择器}
+\myGraphic{0.6}{content/part1/chapter1/images/1.png}{图 1.1：Visual Studio 安装程序版本选择器}
 
-选中 Visual Studio Community 2022 后，会出现一个新的面板。在“工作负载”选项卡中，你可以选择一个预设选项来安装一套合理的默认配置。请向下滚动，然后勾选“使用 C++ 的桌面开发”。
+选中 Visual Studio Community 2022 后，会出现一个新的面板。在“工作负载”选项卡中，可以选择一个预设选项来安装一套合理的默认配置。请向下滚动，然后勾选“使用 C++ 的桌面开发”。
 
-\myGraphic{0.8}{content/part1/chapter1/images/2.png}{图 1.2：Visual Studio 安装程序工作负载选择器}
+\myGraphic{0.6}{content/part1/chapter1/images/2.png}{图 1.2：Visual Studio 安装程序工作负载选择器}
 
-右侧默认勾选了几个可选组件，保留它们不会有任何问题。当然，如果你愿意，也可以取消勾选某些功能，比如“图像和 3D 模型编辑器”以及“Boost/Google.Test 的测试适配器”。
+右侧默认勾选了几个可选组件，保留它们不会有任何问题。当然，也可以取消勾选某些功能，比如“图像和 3D 模型编辑器”，以及“Boost/Google.Test 的测试适配器”。
 
-确认好你的选择后，点击窗口右下角的“安装”按钮即可。
+确认好选择后，点击窗口右下角的“安装”按钮即可。
 
 安装完成后，请打开 Windows 开始菜单，并按照以下步骤操作：
 
-\myGraphic{0.8}{content/part1/chapter1/images/3.png}{图 1.3：Windows 11 任务栏搜索框}
+\myGraphic{0.3}{content/part1/chapter1/images/3.png}{图 1.3：Windows 11 任务栏搜索框}
 
 \begin{enumerate}
 \item
 搜索“终端”(Terminal)
 
-\myGraphic{0.8}{content/part1/chapter1/images/4.png}{图 1.4：Windows 11 应用搜索结果}
+\myGraphic{0.3}{content/part1/chapter1/images/4.png}{图 1.4：Windows 11 应用搜索结果}
 
 \item
-打开终端(Terminal)应用。接着，点击顶部栏的下拉菜单，并选择“适用于 VS 2022 的开发者命令提示符”(Developer Command Prompt for VS 2022)。
+打开终端(Terminal)应用，点击顶部栏的下拉菜单，并选择“适用于 VS 2022 的开发者命令提示符”(Developer Command Prompt for VS 2022)。
 
 \myGraphic{0.8}{content/part1/chapter1/images/5.png}{图 1.5：Microsoft Terminal 新建标签页选择器}
 
 \begin{myNotice}{自定义命令提示符}
-你可以修改 Windows Terminal 中的默认“命令提示符”，使其在启动时自动运行 VsDevCmd.bat，并同时指定主机和目标架构。具体操作步骤如下：从 Windows Terminal 的下拉菜单中进入“设置”，然后点击屏幕左下角的“打开 JSON 文件”。在 profiles 部分下的 list 列表中找到“命令提示符”(Command Prompt)这一项，将它的 commandLine 属性修改为包含 VsDevCmd.bat 的路径以及所需的架构参数(例如："commandline": "%SystemRoot%\\System32\\cmd.exe /k \"C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\Common7\\Tools\\VsDevCmd.bat\" -arch=x64 -host_arch=x64")。
+可以修改 Windows Terminal 中的默认“命令提示符”，使其在启动时自动运行 VsDevCmd.bat，并同时指定主机和目标架构。具体操作步骤如下：从 Windows Terminal 的下拉菜单中进入“设置”，然后点击屏幕左下角的“打开 JSON 文件”。在 profiles 部分下的 list 列表中找到“命令提示符”(Command Prompt)这一项，将它的 commandLine 属性修改为包含 VsDevCmd.bat 的路径以及所需的架构参数，例如：
 
-如果你还没有安装 Git Bash，可以参阅后文的“安装 Git”部分。同样地，你也可以设置在从 Windows Terminal 打开 Git Bash 时调用 VsDevCmd.bat。要实现这一点，只需在 profiles 的 list 列表中找到 Git Bash 这一项，并添加以下配置即可 
+\begin{json}
+"commandline": "%SystemRoot%\\System32\\cmd.exe /k \"C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\Common7\\Tools\\VsDevCmd.bat\" -arch=x64 -host_arch=x64")
+\end{json}
 
-\begin{shell}
+如果还没有安装 Git Bash，可以参阅后文的“安装 Git”部分，也可以设置在从 Windows Terminal 打开 Git Bash 时调用 VsDevCmd.bat。要实现这一点，只需在 profiles 的 list 列表中找到 Git Bash 这一项，并添加以下配置即可 
+
+\begin{json}
 "commandLine": "\"C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\Common7\\Tools\\VsDevCmd.bat\" -arch=x64 -host_arch=x64 && \"%PROGRAMFILES%/Git/bin/bash.exe\" -i -l"
-\end{shell}
+\end{json}
 
 \end{myNotice}
 
 \item
-为了验证 Microsoft 编译器是否按预期正常工作，请运行 cl.exe。随后你应该会看到如下输出(具体架构会根据你使用的机器而有所不同)：
+为了验证 Microsoft 编译器是否按预期正常工作，请运行 cl.exe。随后应该会看到如下输出(具体架构会根据机器而有所不同)：
 
-\myGraphic{0.8}{content/part1/chapter1/images/6.png}{图 1.6：在开发者命令提示符中运行 cl.exe}
+\myGraphic{0.8}{content/part1/chapter1/images/6.png}{图 1.6：开发者命令提示符中运行 cl.exe}
 
 \begin{myNotice}{CMake 与 Visual Studio}
-Visual Studio 自带了它专属版本的 CMake，你可以直接使用它，从而跳过接下来的两个步骤。该程序位于 
+Visual Studio 自带了专属版本的 CMake，可以直接使用它，从而跳过接下来的两个步骤。该程序位于 
 
 \begin{shell}
 C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin
 \end{shell}
 
-目录下。运行 cmake --version 会显示类似 cmake version -msvc1 的信息，这表明该版本是区别于常规 CMake 的特定版本。
+运行 cmake -{}-version 会显示类似 \verb|cmake version <version>-msvc1| 的信息，这表明该版本是区别于常规 CMake 的特定版本。
 \end{myNotice}
 
 \item
-如果你的系统上当前没有安装 CMake(或者安装的版本比较旧)，请前往 \url{https://cmake.org/download/} 获取最新发布版本(本文撰写时，最新版本是 3.28.1)。
+如果系统上当前没有安装 CMake(或者安装的版本比较旧)，请前往 \url{https://cmake.org/download/} 获取最新发布版本(本文撰写时，最新版本是 3.28.1)。
 
 最简单的选择是下载 Windows x64 安装程序(\verb|cmake-3.28.1-windows-x86_64.msi|)，并按照标准的安装说明进行操作。
 
-\myGraphic{0.8}{content/part1/chapter1/images/7.png}{图 1.7：CMake Windows 安装程序}
+\myGraphic{0.6}{content/part1/chapter1/images/7.png}{图 1.7：CMake Windows 安装程序}
 
 \item
-请确保你勾选了“为当前用户将 CMake 添加到系统 PATH”这一选项。
+请确保勾选了“为当前用户将 CMake 添加到系统 PATH”这一选项。
 
-\myGraphic{0.8}{content/part1/chapter1/images/8.png}{图 1.8：CMake 安装程序的 PATH 选项}
-
+\myGraphic{0.6}{content/part1/chapter1/images/8.png}{图 1.8：CMake 安装程序的 PATH 选项}
 
 \item
-按照剩余的步骤完成安装，并等待 CMake 安装完毕。完成后，请关闭并重新打开终端，然后回到“Developer Command Prompt for VS 2022”(VS 2022 开发者命令提示符)。运行 cmake 和 \
-verb|cmake --version|，你应该会看到如下输出：
+按照剩余的步骤完成安装，并等待 CMake 安装完毕。完成后，请关闭并重新打开终端，然后回到“Developer Command Prompt for VS 2022”(VS 2022 开发者命令提示符)。运行 cmake 和 \verb|cmake --version|，应该会看到如下输出：
 
-\myGraphic{0.8}{content/part1/chapter1/images/9.png}{图 1.9：在开发者命令提示符中运行 cmake.exe}
+\myGraphic{0.6}{content/part1/chapter1/images/9.png}{图 1.9：在开发者命令提示符中运行 cmake.exe}
 
 \end{enumerate}
 

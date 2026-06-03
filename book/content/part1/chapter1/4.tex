@@ -1,4 +1,4 @@
-在本节中，我们将介绍如何在 Linux (Ubuntu) 上获取构建应用程序所需的一切。
+本节中，我们将介绍如何在 Linux (Ubuntu) 上获取构建应用程序所需的一切。
 
 首先，你需要一个 C/C++ 编译器。如果你还没有安装编译器，一个非常棒的选择是使用 GCC。你可以通过 Ubuntu 标准的包管理器 apt 来安装它：
 
@@ -6,44 +6,43 @@
 \item
 在桌面上点击“显示应用程序”，然后打开终端(Terminal)。
 
-\myGraphic{0.8}{content/part1/chapter1/images/21.png}{图 1.21：Ubuntu 的“显示应用程序”菜单选项}
+\myGraphic{0.3}{content/part1/chapter1/images/21.png}{图 1.21：Ubuntu 的“显示应用程序”菜单选项}
 
 \item
-运行 \verb|sudo apt update|，然后执行 \verb|sudo apt install build-essential|(你的 Ubuntu 版本可能已经预装了这个软件包，但检查一下总没坏处)。
+运行 \verb|sudo apt update|，然后执行 \verb|sudo apt install build-essential|(Ubuntu 有些版本可能已经预装了这个软件包，但检查一下总没坏处)。
 
 \myGraphic{0.8}{content/part1/chapter1/images/22.png}{图 1.22：在终端(Terminal)中安装 build-essential}
 
 \item
-运行 \verb|gcc --version| 命令，来确认编译器能否被找到并且工作正常。
+运行 \verb|gcc --version| 命令，来确认编译器能否找到并且工作正常。
 
-你应该会看到类似下面这样的输出：
+应该会看到类似下面这样的输出：
 
 \begin{shell}
 gcc (Ubuntu 11.4.0-1ubuntu1~22.04) 11.4.0
 ...
 \end{shell}
 
-\myGraphic{0.8}{content/part1/chapter1/images/23.png}{图 1.23：在终端(Terminal)中运行 gcc -{}-version}
+\myGraphic{0.8}{content/part1/chapter1/images/23.png}{图 1.23：终端(Terminal)中运行 gcc -{}-version}
 
 \item
-接下来，我们需要安装 CMake。虽然可以通过包管理器(例如 apt)进行安装，但为了指定确切的版本，我们将直接在此处进行操作。请前往 \url{https://cmake.org/download/} 并向下滚动，找到“Binary distributions(二进制发行版)”部分。根据你的系统架构，下载 Linux x86\_64 (Intel) (cmake-3.28.1-linux-x86\_64.tar.gz) 或 Linux aarch64 (ARM) (cmake-3.28.1-linux-aarch64.tar.gz)。
-
+接下来，需要安装 CMake。虽然可以通过包管理器(例如 apt)进行安装，但为了指定确切的版本，我们将直接在此处进行操作。请前往 \url{https://cmake.org/download/} 并向下滚动，找到“Binary distributions(二进制发行版)”部分。根据系统架构，下载 Linux x86\_64 (Intel) (cmake-3.28.1-linux-x86\_64.tar.gz) 或 Linux aarch64 (ARM) (cmake-3.28.1-linux-aarch64.tar.gz)。
 
 \item
-请在你下载 CMake 的文件夹中运行以下命令，以解压并安装 CMake 到你的 /opt 目录：
+请在下载 CMake 的文件夹中运行以下命令，以解压并安装 CMake 到 /opt 目录：
 
 \begin{shell}
 sudo tar -C /opt -xzf cmake-3.28.1-linux-aarch64.tar.gz
 \end{shell}
 
-当然，把文件解压到本地文件夹，然后更新 PATH 环境变量指向其中的 bin 目录，也是完全合理的做法。不过，安装到 /opt 目录也是一种很常见的操作方式。
+当然，把文件解压到本地文件夹，再更新 PATH 环境变量指向其中的 bin 目录，也是完全合理的做法。不过，安装到 /opt 目录也是一种很常见的操作方式。
 
 \item
-或者，你也可以直接双击那个 tar.gz 文件，然后使用归档管理器(Archive Manager)的“提取”选项来解压：
+也可以直接双击那个 tar.gz 文件，然后使用归档管理器(Archive Manager)的“提取”选项来解压：
 
 \begin{itemize}
 \item
-点击“提取”选项，然后依次进入“其他位置 (Other Locations)” > “计算机 (Computer)”，并选中 opt 文件夹。
+点击“提取”选项，然后依次进入“其他位置 (Other Locations)” -> “计算机 (Computer)”，并选中 opt 文件夹。
 
 \item
 接着，再次点击右上角的“提取 (Extract)”按钮即可。
@@ -57,27 +56,27 @@ sudo tar -C /opt -xzf cmake-3.28.1-linux-aarch64.tar.gz
 \myGraphic{0.8}{content/part1/chapter1/images/25.png}{图 1.25：在终端(Terminal)中使用 nano 打开 .bashrc}
 
 \item
-在 /opt 目录下，找到你刚才解压出来的文件夹中的 bin 子目录，然后用下面这行代码把它添加到你的 PATH 环境变量中：
+在 /opt 目录下，找到刚才解压出来的文件夹中的 bin 子目录，然后用下面这行代码把它添加到 PATH 环境变量中：
 
 \begin{shell}
 PATH="/opt/cmake-3.28.1-linux-aarch64/bin":"$PATH"
 \end{shell}
 
-(具体架构可能因你的情况而异，比如可能是 cmake-3.28.1-linux-x86\_64 而不是 cmake-3.28.1-linux-aarch64。)
+(具体架构可能因情况而异，比如可能是 cmake-3.28.1-linux-x86\_64，而不是 cmake-3.28.1-linux-aarch64。)
 
 \myGraphic{0.8}{content/part1/chapter1/images/26.png}{图 1.26：在终端(Terminal)里使用 nano 修改 .bashrc}
 
 \item
-完成后，保存文件并退出 nano(按下 Ctrl+O 保存，再按 Ctrl+X 退出)。接着运行 source .bashrc，这样就能重新加载 .bashrc 文件，并在当前的终端会话中更新 PATH 环境变量啦。
+完成后，保存文件并退出 nano(按下 Ctrl+O 保存，再按 Ctrl+X 退出)。接着运行 \verb|source .bashrc|，这样就能重新加载 .bashrc 文件，并在当前的终端会话中更新 PATH 环境变量啦。
 
 \item
-最后，输入 cmake 并按下回车键，确认一切是否如预期般正常运行。你应该会看到以下提示：
+最后，输入 cmake 并按下回车键，确认一切是否如预期般正常运行，应该会看到以下提示：
 
 \myGraphic{0.8}{content/part1/chapter1/images/27.png}{图 1.27：在终端(Terminal)中运行 cmake}
 
 \item
-最后一步，运行 \verb|sudo apt-get install libgles2-mesa-dev|，以确保你拥有运行本书后续部分示例所需的依赖项。
+最后一步，运行 \verb|sudo apt-get install libgles2-mesa-dev|，以确保已拥有运行本书后续部分示例所需的依赖项。
 \end{enumerate}
 
-这样一来，我们就准备好开始使用 CMake 进行构建了。
+这样一来，我们就准备好了，可以开始使用 CMake 进行构建了。
 

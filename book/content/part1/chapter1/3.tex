@@ -1,30 +1,30 @@
 
 在本节中，我们将介绍如何在 macOS 上安装构建应用程序所需的一切。
 
-首先，你需要一个 C/C++ 编译器。如果你还没有安装编译器，最稳妥的选择是使用 Xcode，你可以从 App Store 下载它：
+首先，需要一个 C/C++ 编译器。如果还没有安装编译器，最稳妥的选择是使用 Xcode，可以从 App Store 下载：
 
 \begin{enumerate}
 \item
 点击 macOS 菜单栏上的放大镜图标，打开聚焦搜索(Spotlight Search)。
 
-\myGraphic{0.8}{content/part1/chapter1/images/10.png}{图 1.10：macOS 菜单栏上的聚焦搜索(Spotlight Search)选项}
+\myGraphic{0.1}{content/part1/chapter1/images/10.png}{图 1.10：macOS 菜单栏上的聚焦搜索选项}
 
 \item
 在聚焦搜索中输入“App Store”。
 
-\myGraphic{0.8}{content/part1/chapter1/images/11.png}{图 1.11：通过聚焦搜索(Spotlight Search)查找 App Store}
+\myGraphic{0.4}{content/part1/chapter1/images/11.png}{图 1.11：通过聚焦搜索查找 App Store}
 
 \item
 在 App Store 中搜索 Xcode。
 
-\myGraphic{0.8}{content/part1/chapter1/images/12.png}{图 1.12：App Store 中的 Xcode 搜索结果}
+\myGraphic{0.6}{content/part1/chapter1/images/12.png}{图 1.12：App Store 中的 Xcode 搜索结果}
 
 \item
 点击“获取”，然后点击“安装”按钮。
 
-\myGraphic{0.8}{content/part1/chapter1/images/13.png}{图 1.13：安装 Xcode 应用程序}
+\myGraphic{0.4}{content/part1/chapter1/images/13.png}{图 1.13：安装 Xcode 应用程序}
 
-也可以从 \url{https://developer.apple.com} 下载安装 Xcode 命令行工具，具体地址是 \url{https://developer.apple.com/download/all/}，该页面也包含了我们使用 CMake 所需的核心工具。要访问 Apple 开发者网站，需要一个 Apple 开发者账户(你可以通过这里了解更多信息：\url{https://developer.apple.com/account})。
+也可以从 \url{https://developer.apple.com} 下载安装 Xcode 命令行工具，具体地址是 \url{https://developer.apple.com/download/all/}，该页面也包含了我们使用 CMake 所需的核心工具。要访问 Apple 开发者网站，需要一个 Apple 开发者账户(可以通过这里了解更多信息：\url{https://developer.apple.com/account})。
 
 
 \item
@@ -34,7 +34,7 @@
 % clang --version
 \end{shell}
 
-你应该会看到一条类似于以下的信息：
+应该会看到一条类似于以下的信息：
 
 \begin{shell}
 Apple clang version 15.0.0 (clang-1500.3.9.4)
@@ -44,25 +44,26 @@ Apple clang version 15.0.0 (clang-1500.3.9.4)
 这证实了我们已经拥有了一个可用的编译器，现在可以安装 CMake 来配合它使用了。
 
 \item
-如果你当前的系统上尚未安装 CMake(或者安装的是一个相当旧的版本)，请前往 \url{https://cmake.org/download/} 获取最新的发行版(在撰写本文时，最新版本为 3.28.1)。
+如果当前的系统上尚未安装 CMake(或者安装的是一个相当旧的版本)，请前往 \url{https://cmake.org/download/} 获取最新的发行版(在撰写本文时，最新版本为 3.28.1)。
+
 最简单的选项是下载适用于 macOS 10.13 或更高版本的磁盘映像文件(.dmg)(即 cmake-3.28.1-macos-universal.dmg)，然后按照标准安装说明进行操作。
 
-\myGraphic{0.8}{content/part1/chapter1/images/14.png}{图 1.14：CMake macOS 安装}
+\myGraphic{0.4}{content/part1/chapter1/images/14.png}{图 1.14：CMake macOS 安装}
 
 \item
-将 CMake 拖到你的“应用程序”文件夹中。
+将 CMake 拖到“应用程序”文件夹中。
 
-现在你的系统上就可以使用 CMake 图形界面了，但暂时还无法在终端(Terminal)中使用 CMake 命令。
+现在系统上就可以使用 CMake 图形界面了，但暂时还无法在终端(Terminal)中使用 CMake 命令。
 
 \item
 要想在终端(Terminal)中运行 CMake 命令，请先从“应用程序”文件夹中打开 CMake。暂时忽略弹出的界面，接着前往顶部菜单栏的 CMake 菜单，点击“Tools(工具)” | “How to Install For Command Line Use(如何安装以供命令行使用)”。
 
-\myGraphic{0.8}{content/part1/chapter1/images/15.png}{图 1.15：macOS 菜单栏中的 CMake 命令行安装选项}
+\myGraphic{0.4}{content/part1/chapter1/images/15.png}{图 1.15：macOS 菜单栏中的 CMake 命令行安装选项}
 
 \item
-点击“获取”，然后点击“安装”按钮。点击该选项后，会弹出一个窗口显示几种选择。其中侵入性最小的应该是第一个选项，不过第二个也是不错的选择。
+点击“获取”，然后点击“安装”按钮。点击该选项后，会弹出一个窗口显示几种选择。其中侵入性最小的应该是第一个选项，不过第二个也不错。
 
-\myGraphic{0.8}{content/part1/chapter1/images/16.png}{图 1.16：CMake 命令行安装选项面板}
+\myGraphic{0.7}{content/part1/chapter1/images/16.png}{图 1.16：CMake 命令行安装选项面板}
 
 \item
 为了让这个路径选项能够持久生效，我们需要更新 .zshrc 文件。请复制下面这一行代码：
@@ -72,7 +73,7 @@ PATH="/Applications/CMake.app/Contents/bin":"$PATH"
 \end{shell}
 
 \item
-在终端(Terminal)中，先确保你处于主目录(输入 cd ~)，然后打开你的 .zshrc 文件(你可以用自己顺手的文本编辑器打开，或者直接在终端里输入 nano .zshrc)。
+在终端(Terminal)中，先确保你处于主目录(输入 \verb|cd ~|)，然后打开你的 .zshrc 文件(你可以用自己顺手的文本编辑器打开，或者直接在终端里输入 nano .zshrc)。
 
 \myGraphic{0.8}{content/part1/chapter1/images/17.png}{图 1.17：在终端中使用 nano 打开 .zshrc 文件}
 
@@ -82,17 +83,17 @@ PATH="/Applications/CMake.app/Contents/bin":"$PATH"
 \myGraphic{0.8}{content/part1/chapter1/images/18.png}{图 1.18：在终端(Terminal)中使用 nano 修改 .zshrc 文件}
 
 \item
-要重新加载 Zsh 配置文件并更新 PATH 环境变量，请运行 \verb|source .zshrc|。
+要重新加载 Zsh 配置文件，并更新 PATH 环境变量，请运行 \verb|source .zshrc|。
 
-\myGraphic{0.8}{content/part1/chapter1/images/19.png}{图 1.19：通过再次执行 .zshrc 来刷新终端环境}
+\myGraphic{0.7}{content/part1/chapter1/images/19.png}{图 1.19：通过再次执行 .zshrc 来刷新终端环境}
 
 \item
-最后，在终端(Terminal)中运行 cmake 命令，来验证系统能否成功找到它。
+最后，在终端(Terminal)中运行 cmake 命令，来验证系统能否成功找到。
 
-\myGraphic{0.8}{content/part1/chapter1/images/20.png}{图 1.20：在终端(Terminal)中运行 cmake}
+\myGraphic{0.7}{content/part1/chapter1/images/20.png}{图 1.20：在终端(Terminal)中运行 cmake}
 
 \end{enumerate}
 
-你还可以使用 where cmake 和 \verb|cmake --version| 命令，来确认是否安装了正确的版本。
+还可以使用 where cmake 和 \verb|cmake --version| 命令，来确认是否安装了正确的版本。
 
-搞定这些之后，我们就可以正式开始用 CMake 进行构建啦！
+搞定这些之后，就可以正式开始用 CMake 进行构建啦！
