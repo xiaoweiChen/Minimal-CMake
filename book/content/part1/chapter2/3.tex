@@ -1,43 +1,45 @@
-既然我们已经用 CMake 成功构建了项目，接下来就来看看项目根目录下的 CMakeLists.txt 文件里具体包含了哪些命令吧：
+既然已经用 CMake 成功构建了项目，接下来就来看看项目根目录下的 CMakeLists.txt 文件里具体包含了哪些命令吧：
 
 \begin{cmake}
 cmake_minimum_required(VERSION 3.28)
+
 project(minimal-cmake LANGUAGES C)
+
 add_executable(${PROJECT_NAME})
 target_sources(${PROJECT_NAME} PRIVATE main.c)
 target_compile_features(${PROJECT_NAME} PRIVATE c_std_17)
 \end{cmake}
 
-上面这段代码基本上就是我们在构建 CMake 项目时所能做到的最简配置了。project 命令其实还有一些可选的参数，我们稍后会讲到。另外，关于 target\_compile\_features 里的具体语言版本，理论上我们也可以不指定(但这么做的坏处是，我们就得完全依赖当前平台上编译器自带的默认设置，而这些默认值并不总是符合我们的预期。这样做还会导致我们的 CMakeLists.txt 文件可移植性变差，因为换到另一个平台或编译器上，默认的标准可能就不一样了)。
+这段代码基本上就是我们在构建 CMake 项目时，所能做到的最简配置了。project 命令其实还有一些可选的参数，稍后会讲到。另外，关于 target\_compile\_features 里的具体语言版本，理论上可以不指定(但这么做的坏处是，需要完全依赖当前平台上编译器自带的默认设置，而这些默认值并不符合预期。这样做还会导致 CMakeLists.txt 文件可移植性变差，因为换到另一个平台或编译器上，默认的标准可能就不一样了)。
 
 \begin{myNotice}{全大写或全小写的命令}
-在实际项目中，经常会看到有人把 CMake 命令全部写成大写字母(比如用 ADD\_EXECUTABLE 而不是 add\_executable)。在 CMake 的早期版本中，确实强制要求使用大写字母，但如今 CMake 的命令实际上已经不区分大小写了(理论上你写成 aDD\_eXecuTAble 也能正常运行，但这绝对不值得模仿)。
+实际项目中，经常会看到有人把 CMake 命令全部写成大写字母(比如用 ADD\_EXECUTABLE，而非 add\_executable)。在 CMake 的早期版本中，确实强制要求使用大写字母，但如今 CMake 的命令实际上已经不区分大小写了(理论上写成 aDD\_eXecuTAble 也能正常运行，但这不值得模仿)。
 
-更现代的做法是倾向于使用小写字母来书写命令，这也是本书通篇采用的风格。另外值得一提的是，CMake 中的变量(与命令不同)是严格区分大小写的，并且按照惯例通常会使用大写字母。
+更现代的做法是倾向于使用小写字母来书写命令，这也是本书通篇采用的风格。另外值得一提的是，CMake 中的变量(与命令不同)严格区分大小写，并且按照惯例通常会使用大写字母。
 \end{myNotice}
 
-让我们逐条过一遍这些语句，看看它们具体是做什么的，以及为什么需要用到它们。
+让我们逐条过一遍这些语句，看看其具体是做什么的，以及为什么需要用到。
 
 \mySubsubsection{2.3.1}{设置最低版本}
 
-首先，我们来看看如何设定项目所能兼容的 CMake 最低(或者说最老)版本：
+首先，看看如何设定项目所能兼容的 CMake 最低(或者说最老)版本：
 
 \begin{cmake}
 cmake_minimum_required(VERSION 3.28)
 \end{cmake}
 
-每个 CMakeLists.txt 文件都必须以这行代码开头，目的是在 CMake 运行时告诉它，执行该文件所需的最低 CMake 版本是多少。指定的版本越新，能使用的功能就越多(同时也会提示一些在早期版本中可能已被弃用或移除的内容)。
+每个 CMakeLists.txt 文件都必须以这行代码开头，目的是在 CMake 运行时告诉它，执行该文件所需的最低 CMake 版本是多少。指定的版本越新，能使用的功能就越多(同时也会提示一些在早期版本中，可能已弃用或移除的内容)。
 
-这里需要权衡一下：是选择较高的版本以获得所有最新特性，还是选择稍旧一点的版本以确保更多人能够使用(因为他们的系统上很可能已经安装了这个版本)。举个例子，如果有人使用的是较旧版本的 CMake 来尝试生成我们的项目，他们在进行配置时就会看到如下的错误信息：
+这里需要权衡一下：是选择较高的版本以获得所有最新特性，还是选择稍旧一点的版本确保更多人能够使用(因为系统上很可能已经安装了这个版本)。如果有人使用的是较旧版本的 CMake 来尝试生成我们的项目，他们在进行配置时就会看到如下的错误信息：
 
 \begin{shell}
 CMake Error at CMakeLists.txt:1 (cmake_minimum_required):
     CMake 3.28 or higher is required. You are running version 3.15.5
 \end{shell}
 
-如果你是在开发一个由自己或一个小团队来构建的应用程序，那么指定最新、最强大的 CMake 版本(不低于你当前安装的版本，在本例中是 3.28)是完全没问题的，甚至是个好主意。
+如果你是在开发一个由自己或一个小团队来构建的应用程序，指定最新、最强大的 CMake 版本(不低于当前安装的版本，在本例中是 3.28)完全没问题，甚至是个好主意。
 
-但另一方面，如果你是在创建一个希望方便其他项目引入的库，那么选择一个稍旧一点的版本可能会让其他人更容易上手使用(前提是你能够舍弃一些较新的功能)。例如，在我们的例子中，我们可以轻松地将所需的版本号降到 3.5，依然能正常运行(尽管我们实际运行的是 3.28)。不过，如果我们将版本号降到 2.8，就会看到如下警告：
+但另一方面，如果在创建一个希望方便其他项目引入的库，那么选择一个稍旧一点的版本可能会让其他人更容易上手使用(前提是能够舍弃一些较新的功能)。例如，可以轻松地将所需的版本号降到 3.5，依然能正常运行(尽管实际运行的是 3.28)。不过，如果将版本号降到 2.8，就会看到如下警告：
 
 \begin{shell}
 Compatibility with CMake < 3.5 will be removed from a future version of CMake.
@@ -45,19 +47,19 @@ Compatibility with CMake < 3.5 will be removed from a future version of CMake.
 
 随着时间推移，逐步提高版本号非常重要，这样才能确保 CMakeLists.txt 文件与 CMake 的最新改动和改进保持兼容。
 
-其中一个典型的例子就是 CMake 3.19 到 3.20 之间发生的一项变更。在 CMake 3.20 之前，当使用 target\_sources 列出源文件时，是可以省略所引用文件的扩展名的。也就是说，我们可以这样写：
+其中一个典型的例子就是 CMake 3.19 到 3.20 之间发生的一项变更。在 CMake 3.20 之前，当使用 target\_sources 列出源文件时，是可以省略所引用文件的扩展名的：
 
 \begin{cmake}
 target_sources(${PROJECT_NAME} PRIVATE main)
 \end{cmake}
 
-这和下面这种写法是一样的：
+这和下面的写法等价：
 
 \begin{cmake}
 target_sources(${PROJECT_NAME} PRIVATE main.c)
 \end{cmake}
 
-如果 CMake 找不到完全匹配的文件，它就会尝试自动添加一系列可能的扩展名后缀，看看能不能凑巧对上。这种行为很容易出错并导致潜在的 bug，因此后来被修正了。如果你当前使用的 CMake 版本大于或等于 3.20，但项目中 cmake\_minimum\_required 设定的最低要求版本是 3.19 或更低，你在配置项目时就会看到如下的警告信息：
+如果 CMake 找不到完全匹配的文件，就会尝试自动添加一系列可能的扩展名后缀，看看能不能凑巧对上。这种行为很容易出错并导致潜在的 bug，后来修正了。如果使用的 CMake 版本大于或等于 3.20，但项目中 cmake\_minimum\_required 设定的最低要求版本是 3.19 或更低，在配置项目时就会看到如下的警告信息：
 
 \begin{shell}
 CMake Warning (dev) at CMakeLists.txt:4 (target_sources):
@@ -67,41 +69,38 @@ the cmake_policy command to set the policy and suppress this warning.
   File: /path/to/main.c 
 \end{shell}
 
-我们目前还没讲到 CMake 的“策略(policies)”，所以暂时先跳过细节。简单来说，策略是 CMake 维护者为了避免在新版本发布时给现有项目带来破坏性变更而设计的一种机制。
+目前还没讲到 CMake 的“策略”，所以暂时先跳过细节。简单来说，策略是 CMake 维护者为了避免在新版本发布时，给现有项目带来破坏性变更而设计的一种机制。
 
-如果将 \verb|cmake_minimum_required(VERSION 3.19)| 更新为 3.20，但没有给主文件显式加上扩展名，那么当你尝试配置项目时，CMake 就会直接抛出一个硬性错误(hard error)，而不仅仅是警告：
+如果将 \verb|cmake_minimum_required(VERSION 3.19)| 更新为 3.20，但没有给主文件显式加上扩展名，当尝试配置项目时，CMake 就会直接抛出一个错误，而不是警告：
 
 \begin{shell}
 CMake Error at CMakeLists.txt:4 (target_sources):
   Cannot find source file: main
 \end{shell}
 
-刚才稍微有些跑题，但这恰恰是为了强调 cmake\_minimum\_required 的重要性，以及为什么它必须被包含在配置文件中。总的来说，在使用 CMake 时，显式地声明规则永远比依赖那些可能随平台或未来版本更新而改变的隐式行为要好得多。
+刚才稍微有些跑题，但这是为了强调 cmake\_minimum\_required 的重要性，以及为什么必须包含在配置文件中。总的来说，在使用 CMake 时，显式地声明规则永远比依赖那些可能随平台，或未来版本更新而改变的隐式行为要好得多。
 
 \mySubsubsection{2.3.2}{命名项目}
 
-接下来，我们来看看如何给我们的项目起个名字：
+接下来，来看看如何给项目起个名字：
 
 \begin{cmake}
 project(minimal-cmake LANGUAGES C)
 \end{cmake}
 
-project() 是所有 CMakeLists.txt 文件必须提供的第二个核心命令。如果你省略了它，就会看到这条非常友好的错误提示：
+project() 是所有 CMakeLists.txt 文件必须提供的第二个核心命令。如果省略了，就会看到这条错误提示：
 
 \begin{shell}
 CMake Warning (dev) in CMakeLists.txt:
-No project() command is present. The top-level CMakeLists.txt file
-must contain a literal, direct call to the project() command. Add a
-line of code such as
+No project() command is present. The top-level CMakeLists.txt file must contain a literal, direct call to the project() command. Add a line of code such as
   project(ProjectName)
-near the top of the file, but after cmake_minimum_required().
-CMake is pretending there is a "project(Project)" command on the first
+near the top of the file, but after cmake_minimum_required(). CMake is pretending there is a "project(Project)" command on the first
 line.
 \end{shell}
 
-project() 命令允许你为顶层项目指定一个有意义的名称，这个项目可能是一个库和/或应用程序的集合。该命令还提供了许多非常有用的附加选项。
+project() 命令允许顶层项目指定一个有意义的名称，这个项目可能是一个库和/或应用程序的集合。该命令还提供了许多非常有用的附加选项。
 
-在我们的示例中，我们使用了 LANGUAGES C 来让 CMake 知道项目包含哪种类型的源文件。虽然这是可选的，但通常被视为一种良好的实践，因为它可以防止 CMake 做不必要的工作。如果在这种情况下我们没有显式指定只用 C，CMake 默认会去搜索 C 和 C++ 两种编译器(在 CMake 脚本中，使用 CXX 来表示 C++，以避免与各种上下文中的 + 运算符产生歧义)。
+示例中，使用了 LANGUAGES C 来让 CMake 知道项目包含哪种类型的源文件。虽然这是可选的，但通常是一种良好的实践，可以避免 CMake 做不必要的工作。如果这种情况下没有显式指定只用 C，CMake 默认会去搜索 C 和 C++ 两种编译器(在 CMake 脚本中，使用 CXX 来表示 C++，以避免与各种上下文中的 + 运算符产生歧义)。
 
 其他的 project() 常用选项包括：
 
@@ -116,23 +115,23 @@ DESCRIPTION
 HOMEPAGE\_URL
 \end{itemize}
 
-这些选项到底有多大用处，可能得看具体情况(也就是常说的“效果因人而异”)。对于小型的、本地化的项目来说，它们大概率有点大材小用了；但如果一个项目越来越受欢迎，开始被更广泛地使用，那么加上这些信息对新手用户会非常有帮助。
+这些选项到底有多大用处，得看具体情况(也就是常说的“因人而异”)。对于小型的、本地化的项目来说，大概率有点大材小用了；但如果一个项目越来越受欢迎，开始广泛地使用，那么加上这些信息对新手用户会非常有帮助。
 
 如果想深入了解 CMake 的 project 命令，可以参考官方文档：\url{https://cmake.org/cmake/help/latest/command/project.html#options}。
 
 \mySubsubsection{2.3.3}{声明应用程序}
 
-设定好最低版本并给项目命名后，我们就可以让 CMake 创建第一个可执行文件了：
+设定好最低版本并给项目命名后，就可以让 CMake 创建第一个可执行文件了：
 
 \begin{cmake}
 add_executable(${PROJECT_NAME})
 \end{cmake}
 
-add\_executable 非常重要，因为这是我们为项目做具体事情的第一行代码。调用它将会创建 CMake 中所说的“目标(target)”。
+add\_executable 非常重要，这是我们为项目做具体事情的第一行代码。调用它将会创建 CMake 中所说的“目标”。
 
-目标通常是一个可执行文件(如此处所示)或者一个库(你也可以创建特殊的自定义目标命令)。CMake 提供了可以直接在目标上获取和设置数值的命令，而不会影响其他目标或 CMake 的全局状态。目标是一个非常有用的概念，它让我们能够将一组属性和行为封装在一起。你可以把目标看作是 CMake 项目中的一个独立单元。它们使得拥有多个具有独特属性且可以相互依赖的可执行文件或库变得非常容易。在本书的后续内容中，我们将频繁地使用目标。
+目标通常是一个可执行文件(如此处所示)或者一个库(也可以创建特殊的自定义目标命令)。CMake 提供了可以直接在目标上获取和设置数值的命令，而不会影响其他目标或 CMake 的全局状态。目标是一个非常有用的概念，它能够将一组属性和行为封装在一起。可以把目标看作是 CMake 项目中的一个独立单元，使得拥有多个具有独特属性，且可以相互依赖的可执行文件或库变得非常容易。本书的后续内容中，将频繁地使用目标。
 
-在上述 add\_executable 的例子中，我们使用了一个在幕后为我们创建的现有 CMake 变量。
+在上述 add\_executable 的例子中，使用了一个在幕后创建的 CMake 变量。
 
 接下来有两个重要的问题需要解决：
 
@@ -141,10 +140,10 @@ add\_executable 非常重要，因为这是我们为项目做具体事情的第�
 我们是怎么知道要用 PROJECT\_NAME 的？
 
 \item
-为什么我们需要在 PROJECT\_NAME 外面加上 \verb|${}|？
+为什么需要在 PROJECT\_NAME 外面加上 \verb|${}|？
 \end{itemize}
 
-第一个问题的答案可以通过访问 \url{https://cmake.org/cmake/help/latest/manual/cmake-variables.7.html} 获得。该页面是一个有用的资源，列出了当前所有的 CMake 变量。如果我们向下滚动页面，就会找到 PROJECT\_NAME(\url{https://cmake.org/cmake/help/latest/variable/PROJECT_NAME.html})，并看到如下描述：
+第一个问题的答案可以通过访问 \url{https://cmake.org/cmake/help/latest/manual/cmake-variables.7.html} 获得。该页面是一个有用的资源，列出了当前所有的 CMake 变量。如果向下滚动页面，就会找到 PROJECT\_NAME(\url{https://cmake.org/cmake/help/latest/variable/PROJECT_NAME.html})，并看到如下描述：
 
 \medskip
 \begin{center}
@@ -153,43 +152,45 @@ add\_executable 非常重要，因为这是我们为项目做具体事情的第�
 }
 \end{center}
 
-在我们这个简单的示例中，这足以用作我们所创建目标的名称，因为目标与项目本质上是同一个东西。而在将来，当构建包含多个目标的更大型 CMake 项目时，更好的做法是为目标名称创建一个单独的变量(例如 \verb|{MY_EXECUTABLE}|)，或者直接使用字符串字面量(例如 my\_executable)。我们很快就会讲到如何定义变量。
+在这个简单的示例中，因为目标与项目本质上是同一个东西，所以这足以用作所创建目标的名称。当构建包含多个目标的更大型 CMake 项目时，更好的做法是为目标名称创建一个单独的变量(例如 \verb|{MY_EXECUTABLE}|)，或者直接使用字符串字面量(例如 my\_executable)。
 
-我们尚未回答的第二个问题涉及略显特殊的 \verb|{}| 语法。CMake 变量的使用方式与系统环境变量类似，你可能之前已经以某种形式接触过它们。要访问变量中存储的值，我们需要用 {} 将其包裹起来，从而有效地解引用或提取其中存储的值。举个简单的例子：如果我们在终端中输入 echo PATH，屏幕上只会打印出 PATH 这个字符串本身；但如果输入 \verb|echo {PATH}|(在 Windows 上则是 \verb|echo %PATH%|)，就会看到 PATH 变量的实际内容(在 macOS 上，其值类似于 \verb|/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin...|)。CMake 中的机制也是如此。作为快速验证，让我们添加一条调试语句来确认 PROJECT\_NAME 的值。为此，我们可以在 CMakeLists.txt 文件的末尾添加以下命令：
+我们尚未回答的第二个问题涉及略显特殊的 \verb|{}| 语法。CMake 变量的使用方式与系统环境变量类似，我们之前已经以某种形式接触过。要访问变量中存储的值，需要用 \verb|{}| 将其包裹起来，从而有效地解引用或提取其中存储的值。举个简单的例子：如果在终端中输入 echo PATH，屏幕上只会打印出 PATH 这个字符串本身；但如果输入 \verb|echo {PATH}|(在 Windows 上则是 \verb|echo %PATH%|)，就会看到 PATH 变量的实际内容(在 macOS 上，其值类似于 \verb|/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin...|)。CMake 中的机制也是如此。作为快速验证，先添加一条调试语句来确认 PROJECT\_NAME 的值。为此，可以在 CMakeLists.txt 文件的末尾添加以下命令：
 
 \begin{cmake}
 message(STATUS "PROJECT_NAME: " ${PROJECT_NAME})
 \end{cmake}
 
-当我们运行 \verb|cmake -B build| 时，控制台会输出 \verb|PROJECT_NAME: minimal-cmake|。
+运行 \verb|cmake -B build| 时，控制台会输出 \verb|PROJECT_NAME: minimal-cmake|。
 
-使用 \verb|{PROJECT_NAME}| 作为目标名称的一个小优势是，它能使我们的 CMakeLists.txt 文件保持简短精炼，且不会引入额外的复杂性。另一个优势在于，如果我们决定更改项目名称，只需在一处进行修改即可(这遵循了“不要重复自己”(DRY)这一普遍适用的良好原则)，所有其他引用 \verb|{PROJECT_NAME}| 的地方都会自动更新为新值。
+使用 \verb|{PROJECT_NAME}| 作为目标名称的一个小优势是，能使我们的 CMakeLists.txt 文件保持简短精炼，且不会引入额外的复杂性。另一个优势在于，如果决定更改项目名称，只需在一处进行修改即可(这遵循了“不要重复自己”(DRY)这一普遍适用的良好原则)，所有其他引用 \verb|{PROJECT_NAME}| 的地方都会自动更新为新值。
 
 \mySubsubsection{2.3.4}{添加源文件}
 
-现在，让我们来了解如何指定需要构建的文件：
+现在，来了解如何指定需要构建的文件：
 
 \begin{cmake}
 target_sources(${PROJECT_NAME} PRIVATE main.c)
 \end{cmake}
 
-既然我们已经通过 add\_executable 定义了目标，就可以在其他针对该目标的命令中通过其名称(在本例中为 \verb|${PROJECT_NAME}|，展开后为 minimal-cmake)来引用它。这些命令都以 target\_ 为前缀，便于识别。与早期的 CMake 命令相比，这些命令的巨大优势在于它们消除了大量由 CMake 命令作用域引发的潜在问题和混淆。过去，在一个 CMakeLists.txt 文件中定义的设置很容易意外地泄漏到另一个文件中，往往导致令人头疼的后果。通过更规范地使用目标，我们可以为特定目标指定属性和设置，而不会影响其他目标。
+既然已经通过 add\_executable 定义了目标，就可以在其他针对该目标的命令中通过其名称(本例中为 \verb|${PROJECT_NAME}|，展开后为 minimal-cmake)来引用。这些命令都以 target\_ 为前缀，便于识别。与早期的 CMake 命令相比，这些命令的优势在于消除了大量由 CMake 命令作用域引发的潜在问题和混淆。过去，在一个 CMakeLists.txt 文件中定义的设置很容易泄漏到另一个文件中，往往导致令人头疼的后果。通过更规范地使用目标，可以为特定目标指定属性和设置，而不会影响其他目标。
 
-关于 target\_sources 命令，我们用它来指定要为该目标构建的源文件。main.c 前面的参数用于控制源文件的可见性或作用域。在大多数情况下，我们应在此处使用 PRIVATE，表示仅当前目标会构建该源文件。另外两个作用域参数分别是：PUBLIC(当前目标及其依赖者都会使用该源文件)和 INTERFACE(仅依赖当前目标的其他目标会使用)。我们将来还会再次讨论这些关键字(在讲解库时)，因为它们出现在所有 target\_ 命令中，并具有多种用途。
+关于 target\_sources 命令，可用它来指定要为该目标构建的源文件，main.c 前面的参数用于控制源文件的可见性或作用域。大多数情况下，应在此处使用 PRIVATE，表示仅当前目标会构建该源文件。另外两个作用域参数分别是：PUBLIC(当前目标及其依赖者都会使用该源文件)和 INTERFACE(仅依赖当前目标的其他目标会使用)。
 
 \mySmallsectionNoContent{设置语言特性}
 
-最后，让我们明确指定所使用的语言版本：
+最后，明确指定所使用的语言版本：
 
 \begin{cmake}
 target_compile_features(${PROJECT_NAME} PRIVATE c_std_17)
 \end{cmake}
 
-CMakeLists.txt 文件中的最后一个命令是 target\_compile\_features。这是一种便捷的方式，用于指定我们希望使用的语言版本，在本例中为 C17。我们也可以进行更细粒度的设置，选择特定的语言特性(例如 c\_restrict)，但直接指定语言版本更加清晰简洁。您可以在此处查看 C 语言可用的模式和特性列表：\url{https://cmake.org/cmake/help/latest/prop_gbl/CMAKE_C_KNOWN_FEATURES.html}。
+CMakeLists.txt 文件中的最后一个命令是 target\_compile\_features。这是一种便捷的方式，用于指定希望使用的语言版本，在本例中为 C17。也可以进行更细粒度的设置，选择特定的语言特性(例如 c\_restrict)，但直接指定语言版本更加清晰简洁。可以在此处查看 C 语言可用的模式和特性列表：\url{https://cmake.org/cmake/help/latest/prop_gbl/CMAKE_C_KNOWN_FEATURES.html}。
 
-我们也可以采用另一种方式，即使用 \verb|set(CMAKE_C_STANDARD 17)|。但这会将该设置应用于整个项目。虽然我们可能确实需要这种行为，但在本例中，我们坚持采用以目标为中心的方法，因此只有 minimal-cmake 这个目标会受到影响。
+也可以采用另一种方式，即使用 \verb|set(CMAKE_C_STANDARD 17)|。但这会将该设置应用于整个项目。虽然可能需要这种行为，但在本例中，我们坚持采用以目标为中心的方法，因此只有 minimal-cmake 这个目标会受到影响。
 
-就使用 CMake 构建小型应用程序而言，以上内容基本涵盖了我们需要了解的所有知识。仅凭这些就已经非常实用了，因为我们现在拥有了一种完全可移植的方式，可以在 Windows、macOS 和 Linux 上运行代码。这使得代码更易于分享和协作。如果其他平台上的用户或开发者想要检出我们的项目，只要他们安装了 CMake(很可能还有 Git)，只需几条命令即可完成。相反，如果您分享的是 Xcode、Visual Studio 甚至 Make 项目，对方就需要花费更多精力来配置环境。好消息是，即使用户确实想使用 Visual Studio 或 Xcode 来测试或修改代码，他们也完全可以这样做。这就引出了使用 CMake 的下一个重要部分：生成器(generators)。
+就使用 CMake 构建小型应用程序而言，以上内容基本涵盖了我们需要了解的所有知识。仅凭这些就已经非常实用了，现在拥有了一种完全可移植的方式，可以在 Windows、macOS 和 Linux 上运行代码。这使得代码更易于分享和协作。如果其他平台上的用户或开发者想要检出我们的项目，只要他们安装了 CMake(很可能还有 Git)，只需几条命令即可完成。相反，如果分享的是 Xcode、Visual Studio 甚至 Make 项目，对方就需要花费更多精力来配置环境。好消息是，即使用户确实想使用 Visual Studio 或 Xcode 来测试或修改代码，也完全可以这样做。
+
+这就引出了使用 CMake 的下一个重要部分：生成器。
 
 
 

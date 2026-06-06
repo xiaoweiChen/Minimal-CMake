@@ -1,9 +1,9 @@
 
-在深入探讨我们第一个 CMake 脚本的内容之前，咱们先来克隆一下存放本书代码示例的仓库。你只需要打开一个终端窗口，然后运行下面的命令即可：
+在深入探讨我们第一个 CMake 脚本的内容之前，咱们先来下载一下存放本书代码示例的仓库。只需要打开一个终端窗口，然后运行下面的命令即可：
 
 \mySubsubsection{2.2.1}{Linux/macOS}
 
-如果你在 Linux 或 macOS 上操作，请运行以下命令：
+如果在 Linux 或 macOS 上操作，请运行以下命令：
 
 \begin{shell}
 cd ~ # User's home directory on Linux/macOS (也可以随意选择其他位置)
@@ -12,54 +12,53 @@ cd minimal-cmake
 git clone https://github.com/PacktPublishing/Minimal-CMake.git .
 \end{shell}
 
-现在你已经设置好，可以在 macOS 或 Linux 上探索本书的代码仓库了。
+然后，可以在 macOS 或 Linux 上探索本书的代码仓库了。
 
 \mySubsubsection{2.2.2}{Windows}
 
-如果你在 Windows 上操作，请运行以下命令：
+如果在 Windows 上操作，请运行以下命令：
 
 \begin{shell}
-cd C:\Users\%USERNAME% # Windows 上的用户主目录(当然你也可以随意选择其他位置)
+cd C:\Users\%USERNAME% # Windows 上的用户主目录(当然也可以随意选择其他位置)
 mkdir minimal-cmake
 cd minimal-cmake
 git clone https://github.com/PacktPublishing/Minimal-CMake.git .
 \end{shell}
 
-现在你已经设置好，可以在 Windows 上探索本书的代码仓库了。
+然后，可以在 Windows 上探索本书的代码仓库了。
 
 \mySubsubsection{2.2.3}{探索代码仓库}
 
-克隆完代码仓库后，进入第 2 章的第一个代码示例：
+下载完代码仓库后，进入第 2 章的第一个代码示例：
 
 \begin{shell}
 cd ch2/part-1
 \end{shell}
 
-从这里开始，输入 ls(如果你用的是 Windows 且没有使用 Git Bash 或类似工具，请用 dir 代替 ls)。此时显示的文件夹内容如下：
+从这里开始，输入 ls(如果用的是 Windows 且没有使用 Git Bash 或类似工具，请用 dir 代替 ls)。此时显示的文件夹内容如下：
 
 \begin{shell}
 CMakeLists.txt
 main.c
 \end{shell}
 
-CMakeLists.txt 文件表明我们正处于 CMake 项目的根目录下。所有的 CMake 项目都会在根目录包含这个文件，我们可以从这里让 CMake 为我们的平台生成构建文件。
+CMakeLists.txt 文件表明我们正处于 CMake 项目的根目录下。所有的 CMake 项目都会在根目录包含这个文件，可以从这里让 CMake 为平台生成构建文件。
 
 \mySubsubsection{2.2.4}{调用 CMake}
 
-让我们来运行第一个 CMake 命令：
+来运行第一个 CMake 命令：
 
 \begin{shell}
 cmake -B build
 \end{shell}
 
-这是你将会逐渐熟悉并喜爱的最重要的 CMake 命令之一。通常，在克隆了一个使用 CMake 的代码仓库后，这也是你会运行的第一条命令。运行此命令时，你应该会看到类似以下的输出(如下所示的是 macOS 的输出)：
+这是你将会逐渐熟悉并喜爱的最重要的 CMake 命令。通常，在下载了一个使用 CMake 的代码仓库后，这也是你会运行的第一条命令。运行此命令时，应该会看到类似以下的输出(如下所示的是 macOS 的输出)：
 
 \begin{shell}
 -- The C compiler identification is AppleClang 15.0.0.15000100
 -- Detecting C compiler ABI info
 -- Detecting C compiler ABI info – done
--- Check for working C compiler: /Applications/Xcode.app/Contents/
-Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/cc - skipped
+-- Check for working C compiler: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/cc - skipped
 -- Detecting C compile features
 -- Detecting C compile features – done
 -- Configuring done (3.4s)
@@ -67,59 +66,57 @@ Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/cc - skipped
 -- Build files have been written to: /path/to/minimal-cmake/ch2/part-1/build
 \end{shell}
 
-让我们简单剖析一下刚才使用的命令(\verb|cmake -B build|)。命令的第一部分(cmake)是 CMake 的可执行程序。如果我们不带任何参数直接运行它，CMake 就没有足够的信息来了解我们想做什么；这时只会看到相关的使用说明：
+简单剖析一下刚才使用的命令(\verb|cmake -B build|)，命令的第一部分(cmake)是 CMake 的可执行程序。如果不带参数直接运行，CMake 就没有足够的信息来了解我们想做什么；这时只会看到相关的使用说明：
 
 \begin{shell}
 Usage
   cmake [options] <path-to-source>
   cmake [options] <path-to-existing-build>
   cmake [options] -S <path-to-source> -B <path-to-build>
-Specify a source directory to (re-)generate a build system for it in
-the current working directory. Specify an existing build directory to
-re-generate its build system.
+Specify a source directory to (re-)generate a build system for it in the current working directory. Specify an existing build directory to re-generate its build system.
 \end{shell}
 
-在我们的例子中，我们希望 CMake 为目标平台生成构建文件。为了实现这一点，我们使用 -B 选项来指定一个存放这些文件的文件夹。文件夹的名称和位置可以随意设定(比如我们也可以写成 \verb|cmake -B my-built-files| 或者 \verb|cmake -B ../../build-output|)，不过将文件夹命名为 build 并放在项目根目录下，是一种非常常见的惯例。
+例子中，我们希望 CMake 为目标平台生成构建文件。为了实现这一点，使用 -B 选项来指定一个存放这些文件的文件夹。文件夹的名称和位置可以随意设定(比如写成 \verb|cmake -B my-built-files| 或者 \verb|cmake -B ../../build-output|)，不过将文件夹命名为 build 并放在项目根目录下，是一种非常常见的惯例。
 
-由于我们不想把这些文件提交到版本控制系统中，通常会在 .gitignore 文件里加上类似 build 这样的条目，以免不小心开始追踪这些文件(有些项目会选择使用 bin，不过这种做法相对没那么常见)。这种方法其实就是所谓的“外部构建”(out-of-source build)的一种变体。
+由于不想把这些文件提交到版本控制系统中，通常会在 .gitignore 文件里加上类似 build 这样的条目，以免不小心开始追踪这些文件(有些项目会选择使用 bin，不过这种做法相对没那么常见)，这种方法其实就是所谓的“外部构建”的一种变体。
 
 严格来说，我们刚才描述的做法并不算完全意义上的“外部构建”，因为 build 文件夹仍然位于我们的源代码树内部。但所有的构建产物都被集中放在了一个与源文件分开的地方，这让管理起来变得方便多了。真正的“外部构建”目录应该是我们源代码树的同级目录。
 
-相比于“内部构建”(in-source build)，这种外部构建的方式要好得多。在内部构建中，输出文件会和你的源文件混在同一个目录下(如果你直接在源文件夹中运行 cmake .，就会生成内部构建)。这样做不仅增加了将构建文件误加入版本控制的风险，还会让管理不同的构建类型变得非常麻烦。
+相比于“内部构建”，这种外部构建的方式要好得多。在内部构建中，输出文件会和源文件混在同一个目录下(如果直接在源文件夹中运行 cmake .，就会生成内部构建)。这样做不仅增加了将构建文件误加入版本控制的风险，还会让管理不同的构建类型变得非常麻烦。
 
 \begin{myNotice}{显式指定源目录}
-如果 CMake 不是在 CMakeLists.txt 文件所在的文件夹中被调用的，我们可以提供一个单独的命令行参数 -S，并加上该文件所在的路径(这在像 GitHub Actions 这样的构建自动化脚本中调用 CMake 时特别有用，因为这样就不需要额外去切换工作目录了)。
+如果 CMake 不是在 CMakeLists.txt 文件所在的文件夹中调用，可以提供一个单独的命令行参数 -S，并加上该文件所在的路径(这在像 GitHub Actions 这样的构建自动化脚本中调用 CMake 时特别有用，这样就不需要去切换工作目录了)。
 
-当你处于同一个文件夹下时，也可以使用 \verb|cmake -S . -B build| 来显式指定，但这在技术上有些多余，省略掉 \verb|-S .| 也是完全没问题的。
+当处于同一个文件夹下时，也可以使用 \verb|cmake -S . -B build| 来显式指定，但这在技术上有些多余，省略掉 \verb|-S .| 也是完全没问题的。
 \end{myNotice}
 
-CMake 既有优点也有缺点，那就是它在幕后帮我们做了大量的猜测和假设，如果不仔细检查的话，这些细节往往并不明显。在本章的后面部分，我们会详细介绍更重要的那些选项，不过简单来说，CMake 已经选择了一些合理的默认设置，而我们之后可能会想要对它们进行一些调整。
+CMake 既有优点也有缺点，那就是它在幕后做了大量的猜测和假设，如果不仔细检查的话，这些细节往往并不明显。在本章的后面部分，我们会详细介绍更重要的那些选项，不过简单来说，CMake 已经选择了一些合理的默认设置，而我们之后可能会想要对它们进行一些调整。
 
 \mySubsubsection{2.2.5}{使用 CMake 进行构建}
 
-现在我们已经生成了一些构建文件(具体细节目前并不重要)，但我们还没有真正开始构建任何东西。就我们目前需要理解的范围而言，使用 CMake 是一个两步走的过程(第一步在技术上其实可以拆分为两个子步骤，分别叫做“配置”和“生成”，但当你运行 \verb|cmake -B build| 时这两个步骤会一并发生，所以我们暂时可以把它们看作一步)。而真正的构建步骤则需要一条新的命令：
+现在已经生成了一些构建文件(具体细节目前并不重要)，但还没有真正开始构建任何东西。就目前需要理解的范围而言，使用 CMake 是一个两步走的过程(第一步在技术上其实可以拆分为两个子步骤，分别叫做“配置”和“生成”，但当运行 \verb|cmake -B build| 时这两个步骤会一并发生，所以我们时可以把它们看作一步)。而真正的构建步骤则需要一条新的命令：
 
 \begin{shell}
 cmake --build build
 \end{shell}
 
-前面的命令负责调用在第一步中由 CMake 创建的底层构建系统。我们使用 \verb|cmake --build| 作为指令，而 build 只是我们在之前那条命令中指定的文件夹名称。
+前面的命令负责调用在第一步中由 CMake 创建的底层构建系统。我们使用 \verb|cmake --build| 作为指令，而 build 只是在之前那条命令中指定的文件夹名称。
 
-所谓的“构建系统”，可以理解为一款负责协调多个底层应用程序(比如编译器和链接器)的软件，它的目的是在目标平台上生成某种输出结果(通常是一个应用程序或一个库)。在 macOS 和 Linux 系统中，默认的底层构建系统是 Make。
+所谓的“构建系统”，可以理解为一款负责协调多个底层应用程序(比如编译器和链接器)的软件，目的是在目标平台上生成某种输出结果(通常是一个应用程序或一个库)。在 macOS 和 Linux 系统中，默认的底层构建系统是 Make。
 
-Make 是一个 Unix 工具，它会去执行 Makefile。简单来说，Makefile 就是一系列 Shell 命令的集合，这些命令会调用编译器和链接器(以及其他工具)，最终生成可执行文件或库。好消息是，想要使用 CMake 或者构建你的代码，你完全不需要了解任何关于 Makefile 的知识。
+Make 是一个 Unix 工具，会去执行 Makefile。简单来说，Makefile 就是一系列 Shell 命令的集合，这些命令会调用编译器和链接器(以及其他工具)，最终生成可执行文件或库。好消息是，想要使用 CMake 或者构建代码，完全不需要了解关于 Makefile 的知识。
 
-Make 就像一个封闭的黑盒子，默默地完成构建代码的底层工作。而 CMake 则知道如何将我们的高级描述(写在 CMakeLists.txt 里的内容)映射为具体的 Make 命令(当然也包括我们即将接触到的其他多种构建系统)。
+Make 就像一个封闭的黑盒子，默默地完成构建代码的底层工作。而 CMake 则知道如何将高级描述(写在 CMakeLists.txt 里的内容)映射为具体的 Make 命令(当然也包括我们即将接触到的其他多种构建系统)。
 
 \begin{myNotice}{直接调用构建系统}
-如果你知道底层的构建系统是 Make，并且确实想这么做的话，你完全可以运行 \verb|make -C build|，它的效果和运行 \verb|cmake --build build| 是一样的。不过遗憾的是，这种做法不具备可移植性(比如，如果我们有一个构建脚本在另一个平台上选择了不同的构建系统，那么这条命令就无法正常生效了)。坚持使用 CMake 的命令可以保持一个统一的抽象层级，也避免了未来被绑定到某个特定构建系统的风险。
+如果知道底层的构建系统是 Make，并且确实想这么做的话，完全可以运行 \verb|make -C build|，效果和运行 \verb|cmake --build build| 一样。不过，这种做法不具备可移植性(比如，有一个构建脚本在另一个平台上选择了不同的构建系统，那么这条命令就无法正常生效了)。坚持使用 CMake 的命令可以保持一个统一的抽象层级，也避免了未来绑定到某个特定构建系统的风险。
 \end{myNotice}
 
-Windows 上的情况稍有不同，非常值得我们在这里提一下。cmake -B build 和 cmake --build build 依然会为我们生成构建文件并编译代码，但底层的构建系统会有所区别。在 Windows 上(尤其是如果你按照第1章中的步骤操作过)，大概率会生成并构建 Visual Studio / MSBuild 的项目文件。
+Windows 上的情况稍有不同，非常值得在这里提一下。cmake -B build 和 cmake -{}-build build 依然会生成构建文件并编译代码，但底层的构建系统会有所区别。在 Windows 上(尤其是如果按照第1章中的步骤操作过)，大概率会生成并构建 Visual Studio / MSBuild 的项目文件。
 
-在 Windows 与 macOS/Linux 之间切换时，一个比较棘手的地方在于这两种不同的构建系统(Make 和 Visual Studio)的行为存在细微差异(这确实是个不太凑巧的巧合)。Make 被称为“单配置”(single-config)系统，而 Visual Studio 则是“多配置”(multi-config)系统。我们还没具体讲过什么是“配置”，不过让我们先来看看它们在实际操作中有哪些显而易见的区别。
+在 Windows 与 macOS/Linux 之间切换时，一个比较棘手的地方在于这两种不同的构建系统(Make 和 Visual Studio)的行为存在细微差异(这确实是个不太凑巧的巧合)。Make 称为“单配置”系统，而 Visual Studio 则是“多配置”系统。我们还没具体讲过什么是“配置”，先来看看它们在实际操作中有哪些显而易见的区别。
 
-在 macOS 或 Linux 上，运行完那两条 CMake 命令(配置和构建)后，我们可以通过运行以下命令来启动我们的可执行程序：
+在 macOS 或 Linux 上，运行完那两条 CMake 命令(配置和构建)后，可以通过运行以下命令来启动可执行程序：
 
 \begin{shell}
 ./build/minimal-cmake
@@ -131,15 +128,15 @@ Windows 上的情况稍有不同，非常值得我们在这里提一下。cmake 
 Hello, CMake!
 \end{shell}
 
-正如前面提到的，这条命令在 Windows 上 unfortunately 是无法正常工作的。相反，我们必须指定具体的配置目录来运行：
+正如前面提到的，这条命令在 Windows 上必须指定具体的配置目录来运行：
 
 \begin{shell}
 build\Debug\minimal-cmake.exe
 \end{shell}
 
-通过这个小小的修改，我们就能在 Windows 上看到打印出的 Hello, CMake! 了。
+通过这个小小的修改，就能在 Windows 上看到打印出的 \verb|Hello, CMake!| 了。
 
-本章稍后我们会更详细地讲解“配置”以及单配置和多配置之间的区别，不过目前，我们只需要知道它们的存在以及主要的不同之处即可。
+本章稍后我们会更详细地讲解“配置”以及单配置和多配置之间的区别。目前，只需要知道它们的存在以及主要的不同之处即可。
 
-另外还有一个实用的小技巧：一旦你运行过配置命令(\verb|cmake -B build|)，哪怕之后修改了 CMakeLists.txt 文件，也不需要再手动重新运行它。直接运行 \verb|cmake --build build|，CMake 就会自动检查是否有任何变动，并在必要时再次执行配置步骤。这样一来，每次做出改动时，就不必反复去敲那两条命令了。
+另外还有一个实用的小技巧：当运行过配置命令(\verb|cmake -B build|)，哪怕之后修改了 CMakeLists.txt 文件，也不需要再手动重新运行。直接运行 \verb|cmake --build build|，CMake 就会自动检查是否有变动，并在必要时再次执行配置步骤。
 
