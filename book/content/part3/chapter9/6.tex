@@ -1,15 +1,15 @@
 
-在测试这个环节，最后要讲的一个话题是如何集成另一个名为 CDash 的 CMake 工具。CDash 是一个基于 Web 的软件测试服务器，可以用来展示运行 CTest 后的结果。CDash 会显示一个仪表盘(dashboard)，直观地呈现哪些测试通过了、哪些失败了；此外，它还可以用来展示当前的代码覆盖率，以及任何构建过程中产生的警告或错误。
+测试这个环节，最后要讲的一个话题是如何集成另一个名为 CDash 的 CMake 工具。CDash 是一个基于 Web 的软件测试服务器，可以用来展示运行 CTest 后的结果。CDash 会显示一个仪表盘，直观地呈现哪些测试通过了、哪些失败了；此外，还可以用来展示当前的代码覆盖率，以及构建过程中产生的警告或错误。
 
-好消息是，为我们的项目添加 CDash 支持几乎不费吹灰之力。我们将简要梳理所需的改动，并看看如何在 macOS 和 Linux 上添加代码覆盖率支持，以便通过 CDash 来展示这些数据。
+好消息是，为项目添加 CDash 支持几乎不费吹灰之力。我们将简要梳理所需的改动，并看看如何在 macOS 和 Linux 上添加代码覆盖率支持，以便通过 CDash 来展示这些数据。
 
 \mySubsubsection{9.6.1}{创建 CDash 项目}
 
-我们需要采取的第一步是在 CDash 上创建一个账户和一个新项目。虽然您可以自行搭建 CDash 服务器，但使用 Kitware 提供的 CDash 服务是一种快捷简便的配置方式。具体操作是：访问 \url{https://my.cdash.org/}，注册一个账户，然后前往 \url{https://my.cdash.org/user} 页面，向下滚动至“Administrator”(管理员)区域，点击其中的“Start a new project”(新建项目)选项。
+需要采取的第一步是在 CDash 上创建一个账户和一个新项目，可以自行搭建 CDash 服务器，但使用 Kitware 提供的 CDash 服务是一种快捷简便的配置方式。具体操作是：访问 \url{https://my.cdash.org/}，注册一个账户，然后前往 \url{https://my.cdash.org/user} 页面，向下滚动至“Administrator”(管理员)区域，点击其中的“Start a new project”(新建项目)选项。
 
-在创建项目时，需要填写多个配置项，包括项目名称、描述、项目的可见性(私有、受保护或公开)，以及提交数据时是否需要进行身份验证。针对 Minimal CMake 示例，我们已创建了一个新的公开项目，您可以通过访问 \url{https://my.cdash.org/index.php?project=minimal-cmake} 查看该项目。
+创建项目时，需要填写多个配置项，包括项目名称、描述、项目的可见性(私有、受保护或公开)，以及提交数据时是否需要进行身份验证。针对 Minimal CMake 示例，我们已创建了一个新的公开项目，可以通过访问 \url{https://my.cdash.org/index.php?project=minimal-cmake} 查看该项目。
 
-项目创建完成后，下一步是将本地项目与 CDash 进行关联。为此，我们需要在 CMake 项目的根目录(在本例中为 ch9/part-5/app)下新建一个名为 CTestConfig.cmake 的文件，其内容如下：
+项目创建完成后，下一步是将本地项目与 CDash 进行关联。为此，需要在 CMake 项目的根目录(在本例中为 ch9/part-5/app)下新建一个名为 CTestConfig.cmake 的文件，其内容如下：
 
 \begin{cmake}
 set(CTEST_PROJECT_NAME minimal-cmake)
@@ -30,8 +30,9 @@ ctest --test-dir <build-dir> -C Debug -D Experimental
 
 此处的 -D 选项与我们之前的用法(用于设置 CMake 缓存变量)略有不同；在这里，-D 代表 CDash Web 仪表盘(-{}-dashboard)，它指示 CTest 作为 CDash 客户端运行。这意味着测试执行完毕后，结果将自动上传至我们在 CTestConfig.cmake 文件中配置的 CDash 项目。
 
-其中，Experimental 指的是运行模式，该模式旨在供开发者个人测试本地修改时使用。此外还有多种其他模式(如 Nightly、Continuous)，它们可以独立配置，并适用于不同的使用场景。
-完成上述操作后，我们便可在 CDash Web 界面中查看测试执行情况，包括哪些测试已运行以及它们是成功还是失败。
+其中，Experimental 指的是运行模式，该模式旨在供开发者个人测试本地修改时使用。此外还有多种其他模式(如 Nightly、Continuous)可以独立配置，并适用于不同的使用场景。
+
+完成上述操作后，便可在 CDash Web 界面中查看测试执行情况，包括哪些测试已运行以及它们是成功还是失败。
 
 \myGraphic{0.8}{content/part3/chapter9/images/2.png}{图 9.2：CDash 测试结果}
 
@@ -39,18 +40,18 @@ ctest --test-dir <build-dir> -C Debug -D Experimental
 
 \mySubsubsection{9.6.3}{添加代码覆盖率}
 
-CDash 提供的另一项实用功能是，它能以清晰的界面展示测试运行期间所执行的代码行。遗憾的是，该功能仅支持 GNU 编译器套件(GCC)和 Clang 编译器，因此在 Windows 上默认无法使用(不过如果您确实需要，在 Windows 环境中配置 Clang 也并非难事)。
+CDash 提供的另一项实用功能是，能以清晰的界面展示测试运行期间所执行的代码行。遗憾的是，该功能仅支持 GNU 编译器套件(GCC)和 Clang 编译器，因此在 Windows 上默认无法使用(不过如果确实需要，在 Windows 环境中配置 Clang 也并非难事)。
 
-为了支持捕获代码覆盖率信息，我们需要对 CMakeLists.txt 文件进行少量修改。完整示例请参阅 ch9/part-5/app/CMakeLists.txt，关键代码如下所示：
+为了支持捕获代码覆盖率信息，需要对 CMakeLists.txt 文件进行少量修改。完整示例请参阅 ch9/part-5/app/CMakeLists.txt，关键代码如下所示：
 
 \begin{cmake}
 target_compile_options(${TARGET_NAME} PRIVATE --coverage)
 target_link_options(${TARGET_NAME} PRIVATE --coverage)
 \end{cmake}
 
-在实际实现中，我们首先会检查当前使用的编译器是否为 GCC 或 Clang，但这一改动的核心其实很简单：只需为测试目标的编译和链接选项同时添加 -{}-coverage 参数即可。在底层，CMake 会使用一个名为 gcov 的工具来生成覆盖率信息。gcov 本身超出了本书的讨论范围，它完全可以脱离 CMake 或 CTest 独立使用；不过幸运的是，CTest 很好地封装了 gcov，提供了一个简洁易用的接口，因此目前我们只需将其视为一个内部实现细节即可。
+首先会检查当前使用的编译器是否为 GCC 或 Clang，但这一改动的核心其实很简单：只需为测试目标的编译和链接选项同时添加 -{}-coverage 参数即可。在底层，CMake 会使用一个名为 gcov 的工具来生成覆盖率信息。gcov 本身超出了本书的讨论范围，完全可以脱离 CMake 或 CTest 独立使用；不过幸运的是，CTest 很好地封装了 gcov，提供了一个简洁易用的接口，目前只需将其视为一个内部实现细节即可。
 
-最后一项改动是限制所报告的覆盖率信息范围(本质上就是忽略那些我们不关心的文件)。这可以通过新增一个名为 CTestCustom.cmake 的文件来实现。该文件中需定义 CTest 变量 CTEST\_CUSTOM\_COVERAGE\_EXCLUDE，借助该变量，我们便能向 CTest 指定需要排除的覆盖率路径：
+最后一项改动是限制所报告的覆盖率信息范围(本质上就是忽略那些不关心的文件)。这可以通过新增一个名为 CTestCustom.cmake 的文件来实现。该文件中需定义 CTest 变量 CTEST\_CUSTOM\_COVERAGE\_EXCLUDE，借助该变量，便能向 CTest 指定需要排除的覆盖率路径：
 
 \begin{cmake}
 set(CTEST_CUSTOM_COVERAGE_EXCLUDE
@@ -58,7 +59,7 @@ set(CTEST_CUSTOM_COVERAGE_EXCLUDE
   "src/imgui/sdl2" "third-party/install/include")
 \end{cmake}
 
-CTest 会在 CMake 构建目录(CMAKE\_BINARY\_DIR)中查找该文件，因此我们需要在执行 CMake 配置步骤时，将模板文件复制到构建目录中。为此，我们在应用程序 CMakeLists.txt 文件的测试代码块末尾添加了 configure\_file 命令：
+CTest 会在 CMake 构建目录(CMAKE\_BINARY\_DIR)中查找该文件，因此需要在执行 CMake 配置步骤时，将模板文件复制到构建目录中。为此，应用 CMakeLists.txt 文件的测试代码块末尾添加了 configure\_file 命令：
 
 \begin{cmake}
 configure_file(
@@ -66,11 +67,10 @@ configure_file(
   ${CMAKE_BINARY_DIR}/CTestCustom.cmake COPYONLY)
 \end{cmake}
 
-我们使用 COPYONLY 选项来表明无需进行任何变量替换。现在，当我们执行之前提到的 ctest 命令时，覆盖率信息将随测试结果一同上传。我们不仅可以查看每个文件的总体测试覆盖率百分比，还能逐行查看测试运行期间具体执行了哪些代码：
+我们使用 COPYONLY 选项来表明无需进行变量替换。现在，当执行之前提到的 ctest 命令时，覆盖率信息将随测试结果一同上传。我们不仅可以查看每个文件的总体测试覆盖率百分比，还能逐行查看测试运行期间具体执行了哪些代码：
 
 \myGraphic{0.8}{content/part3/chapter9/images/3.png}{图 9.2：CDash 测试结果}
 
-图 9.3：CDash 覆盖率结果
-以上仅是对 CDash 极为简要的介绍，所展示的内容不过是其强大功能的冰山一角。除了使用默认的 ctest 功能外，我们还可以通过脚本全面控制 ctest 的执行流程(完整的 ctest 命令列表请参阅 \url{https://cmake.org/cmake/help/latest/manual/cmake-commands.7.html#ctestcommands})。此外，我们还可以配置定期夜间构建、生成各类报告，以及启用多种静态分析功能(用于检测源代码错误)。当然，如果您选择了其他工具，或者不需要这些可视化功能，也完全可以不使用 CDash；CTest 本身就能脱离 CDash 独立运行。
+以上仅是对 CDash 极为简要的介绍，所展示的内容不过是其强大功能的冰山一角。除了使用默认的 ctest 功能外，还可以通过脚本全面控制 ctest 的执行流程(完整的 ctest 命令列表请参阅 \url{https://cmake.org/cmake/help/latest/manual/cmake-commands.7.html#ctestcommands})。此外，还可以配置定期夜间构建、生成各类报告，以及启用多种静态分析功能(用于检测源代码错误)。当然，如果选择了其他工具，或者不需要这些可视化功能，也完全可以不使用 CDash；CTest 本身就能脱离 CDash 独立运行。
 
 

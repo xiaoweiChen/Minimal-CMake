@@ -1,14 +1,14 @@
 
 
-测试是一个极其广泛的领域，应用程序通常需要多种类型的测试，才能对其行为和功能的覆盖做到行之有效。CTest 的一大好处就是它能与这些不同类型的测试无缝集成，让我们可以把它们放在一起统一管理和运行。在本节中，我们将来看看 CTest 支持协助的另外两种测试类型。
+测试是一个极其广泛的领域，应用程序通常需要多种类型的测试，才能对其行为和功能的覆盖做到行之有效。CTest 的一大好处就是它能与这些不同类型的测试无缝集成，可以把它们放在一起统一管理和运行。在本节中，我们将来看看 CTest 支持协助的另外两种测试类型。
 
 \mySubsubsection{9.5.1}{内部测试}
 
-我们要讲的第一个例子，从技术上讲依然是一个单元测试，但这次我们会直接在应用程序的上下文中添加它，而不是把功能提取出来单独做成一个库。如果在短期内某些功能无法或者不应该被提取出来，这样做会非常有用。
+我们要讲的第一个例子，从技术上讲依然是一个单元测试，但这次会直接在应用程序的上下文中添加它，而不是把功能提取出来单独做成一个库。如果在短期内某些功能无法或者不应该被提取出来，这样做会非常有用。
 
-我们选定的例子是视口投影函数(viewport projection functions)，它们负责在世界空间(world space)和屏幕空间(screen space)之间进行相互映射。之前，这些函数是直接写在我们的 main.c(现在改成了 main.cpp)文件里的，因此无法在其他文件中调用。我们可以将这两个函数提取到一个新的头文件和源文件组合中，分别命名为 screen.h 和 screen.cpp，然后在 main.cpp 中包含 screen.h。
+我们选定的例子是视口投影函数，负责在世界空间和屏幕空间之间进行相互映射。之前，这些函数是直接写在我们的 main.c(现在改成了 main.cpp)文件里的，无法在其他文件中调用。可以将这两个函数提取到一个新的头文件和源文件组合中，分别命名为 screen.h 和 screen.cpp，然后在 main.cpp 中包含 screen.h。
 
-这样的重构让我们能够添加测试来验证这些函数的行为，并且如果未来我们决定重构或优化其内部实现，也能帮助我们及时捕捉到代码回退(regressions)。为了添加这些测试，我们可以沿用本章开头讲解库示例时采用的相同方法：新建一个名为 screen.test.cpp 的文件来存放我们的测试代码。我们将使用大名鼎鼎的 C++ 测试库 Catch2 来进行测试。之所以选用 Catch2 而不是本章开头介绍的 Unity 测试库，是因为 Catch2 是专为 C++ 打造的，并且自带许多实用的功能(比如支持函数重载，以及不需要手动调用测试 --- 也就是所谓的自动测试注册等等)。我们可以通过 FetchContent 或者 ExternalProject\_Add 来将其作为依赖项加入项目。由于 Catch2 编译需要花费一点时间，所以我们选择了后一种方案。
+这样的重构能够添加测试来验证这些函数的行为，并且如果未来决定重构或优化其内部实现，也能及时捕捉到代码回退。为了添加这些测试，可以沿用本章开头讲解库示例时采用的相同方法：新建一个名为 screen.test.cpp 的文件来存放测试代码。我们将使用大名鼎鼎的 C++ 测试库 Catch2 来进行测试。之所以选用 Catch2 而不是本章开头介绍的 Unity 测试库，是因为 Catch2 是专为 C++ 打造的，并且自带许多实用的功能(比如支持函数重载，以及不需要手动调用测试 --- 也就是所谓的自动测试注册等)。可以通过 FetchContent 或者 ExternalProject\_Add 来将其作为依赖项加入项目，由于 Catch2 编译需要花费一点时间，所以我们选择了后一种方案。
 
 我们在 ch9/part-4/app/third-party 目录下更新后的第三方 CMakeLists.txt 文件，现在包含了以下新增内容：
 
@@ -20,6 +20,7 @@ if(MC_GOL_APP_BUILD_TESTING)
     GIT_TAG v3.6.0
     ...
 endif()
+
 if(SUPERBUILD AND NOT PROJECT_IS_TOP_LEVEL)
   if(MC_GOL_APP_BUILD_TESTING)
     set(TEST_DEPENDENCIES Catch2)
@@ -33,34 +34,37 @@ if(SUPERBUILD AND NOT PROJECT_IS_TOP_LEVEL)
 endif()
 \end{cmake}
 
-首先，我们只在构建应用程序测试时才会引入 Catch2。接着，我们引入了一个名为 TEST\_DEPENDENCIES 的变量：如果未设置 MC\_GOL\_APP\_BUILD\_TESTING，该变量的值为空字符串；如果设置了，则为 Catch2。然后，我们确保将这个变量传递给超构建(super build)中 ExternalProject\_Add 调用的 DEPENDS 参数。
+首先，只在构建应用程序测试时才会引入 Catch2。接着，引入了一个名为 TEST\_DEPENDENCIES 的变量：如果未设置 MC\_GOL\_APP\_BUILD\_TESTING，该变量的值为空字符串；如果设置了，则为 Catch2。然后，确保将这个变量传递给超构建中 ExternalProject\_Add 调用的 DEPENDS 参数。
 
-如果你查看 ch9/part-4/app/third-party/CMakeLists.txt，会发现我们在文件顶部还添加了 MC\_GOL\_APP\_BUILD\_TESTING 这个 CMake 选项，它同时也出现在 ch9/part-4/app/CMakeLists.txt 中。从技术上讲这其实是多余的，但这样做能确保在单独构建第三方依赖项或作为超构建的一部分时保持一致性。
+如果查看 ch9/part-4/app/third-party/CMakeLists.txt，会发现我们在文件顶部还添加了 MC\_GOL\_APP\_BUILD\_TESTING 这个 CMake 选项，同时也出现在 ch9/part-4/app/CMakeLists.txt 中。从技术上讲这其实是多余的，但这样做能确保在单独构建第三方依赖项或作为超构建的一部分时保持一致性。
 
-现在 Catch2 已经可以作为第三方依赖项使用了，我们可以回到应用程序的 CMakeLists.txt 文件，看看那里需要做哪些修改。在 \verb|if(MC_GOL_APP_BUILD_TESTING)| 代码块内部，在我们配置完端到端测试的可执行文件之后，我们需要添加用于测试重构后的 screen.cpp 代码所需的命令。首先，我们使用 find\_package 命令来引入上一节中添加的 Catch2 库：
+现在 Catch2 已经可以作为第三方依赖项使用了，可以回到应用程序的 CMakeLists.txt 文件，看看那里需要做哪些修改。在 \verb|if(MC_GOL_APP_BUILD_TESTING)| 代码块内部，在配置完端到端测试的可执行文件之后，需要添加用于测试重构后的 screen.cpp 代码所需的命令。首先，使用 find\_package 命令来引入上一节中添加的 Catch2 库：
 
 \begin{cmake}
 find_package(Catch2 REQUIRED CONFIG)
 \end{cmake}
 
-接下来，我们需要设置一个新的可执行文件来编译我们的测试。遗憾的是，用这种方式为应用程序添加测试，要比我们在本章开头看到的库测试案例稍微复杂一些。正如前面提到的，我们无法直接链接到一个可执行文件，所以不能新建一个测试可执行文件然后去链接那个应用程序来进行测试。相反，我们需要明确指定想要测试的源文件，并链接主程序所使用的那些(在编译这些测试时可能需要的)库。
+接下来，需要设置一个新的可执行文件来编译测试。遗憾的是，用这种方式为应用程序添加测试，要比我们在本章开头看到的库测试案例稍微复杂一些。正如前面提到的，无法直接链接到一个可执行文件，所以不能新建一个测试可执行文件，然后去链接那个应用程序来进行测试。相反，需要明确指定想要测试的源文件，并链接主程序所使用的那些(在编译这些测试时可能需要的)库。
 
 下面这段摘自 ch9/part-4/app/CMakeLists.txt 的代码，展示了实现这一目标的一种方法：
 
 \begin{cmake}
 add_executable(${PROJECT_NAME}-unit-test)
+
 target_sources(
   ${PROJECT_NAME}-unit-test PRIVATE
     src/viewport/screen.cpp
     src/viewport/screen.test.cpp)
+
 target_link_libraries(
   ${PROJECT_NAME}-unit-test
     Catch2::Catch2WithMain as-c-math)
+
 target_compile_features(
   ${PROJECT_NAME}-unit-test PRIVATE cxx_std_20)
 \end{cmake}
 
-我们首先创建一个新的可执行文件，名为 \verb|${PROJECT_NAME}-unit-test|(它将展开为 minimal-cmake\_game-of-life\_window-unit-test)。接着，我们将编译和运行测试所需的文件(screen.cpp 和 screen.test.cpp)添加进来。我们必须链接 Catch2(使用 Catch2WithMain 可以避免我们需要为测试创建自定义的 main() 入口点；更多信息请参阅 Catch2 CMake 集成文档\url{https://github.com/catchorg/Catch2/blob/devel/docs/cmake-integration.md#cmake-targets})以及 as-c-math，因为 screen.h/cpp 的接口和实现依赖于它。最后，我们确保显式地设置语言版本(在本例中为 C++20)，以保证在不同编译器和平台间语言版本的一致性。
+首先创建一个新的可执行文件，名为 \verb|${PROJECT_NAME}-unit-test|(展开为 minimal-cmake\_game-of-life\_window-unit-test)。接着，编译和运行测试所需的文件(screen.cpp 和 screen.test.cpp)添加进来。必须链接 Catch2\footnote{使用 Catch2WithMain 可以避免需要为测试创建自定义的 main() 入口点；更多信息请参阅 Catch2 CMake 集成文档\url{https://github.com/catchorg/Catch2/blob/devel/docs/cmake-integration.md\#cmake-targets}}以及 as-c-math，因为 screen.h/cpp 的接口和实现依赖于它。最后，需要确保显式地设置语言版本(在本例中为 C++20)，以保证在不同编译器和平台间语言版本的一致性。
 
 最后一步就是使用此处所示的 add\_test 命令，将测试可执行文件注册到 CTest 中。
 
@@ -70,7 +74,7 @@ add_test(
   COMMAND ${PROJECT_NAME}-unit-test)
 \end{cmake}
 
-默认情况下，如果被测命令返回 0，CTest 就会报告成功；而任何非零值都会被判定为失败。这不仅适用于 CTest，也是业界普遍遵循的惯例，因此 Catch2 以及我们之前看到的 C 语言测试库 Unity 都会自动帮我们处理好这一点。
+默认情况下，如果测试命令返回 0，CTest 就会报告成功；而非零值都会判定为失败。这不仅适用于 CTest，也是业界普遍遵循的惯例，因此 Catch2 以及我们之前看到的 C 语言测试库 Unity 都会自动帮我们处理好这一点。
 
 为了验证这一点，我们可以通过一个简单的控制台命令来查看可执行文件在退出时的返回值。运行完应用程序后，如果你使用的是 Windows(PowerShell 或命令提示符)，可以使用以下命令：
 
@@ -92,7 +96,7 @@ echo $?
 2
 \end{shell}
 
-如果出于某种原因，这种默认的返回码行为无法满足你的需求，CTest 还提供了 PASS\_REGULAR\_EXPRESSION 和 FAIL\_REGULAR\_EXPRESSION 属性。你可以将它们设置到测试中，用来检查标准输出(stdout)或标准错误(stderr)里是否包含特定的文本模式。举个例子，如果我们想通过正则表达式来验证 Catch2 运行的所有测试是否都成功通过了，可以使用以下代码：
+如果出于某种原因，这种默认的返回码行为无法满足你的需求，CTest 还提供了 PASS\_REGULAR\_EXPRESSION 和 FAIL\_REGULAR\_EXPRESSION 属性。可以将它们设置到测试中，用来检查标准输出(stdout)或标准错误(stderr)里是否包含特定的文本模式。举个例子，如果想通过正则表达式来验证 Catch2 运行的所有测试是否都成功通过了，可以使用以下代码：
 
 \begin{cmake}
 set_tests_properties(
@@ -100,13 +104,13 @@ set_tests_properties(
   PROPERTIES PASS_REGULAR_EXPRESSION "All tests passed")
 \end{cmake}
 
-如果没有任何测试失败，Catch2 会打印“All tests passed”，CTest 会检查这一字符串；如果检测到了该字符串，就会报告成功。这虽然只是一个有些人为设计的例子，但在某些无法获取退出码的不同情况下可能会非常有用。更多信息请参阅 \url{https://cmake.org/cmake/help/latest/prop_test/PASS_REGULAR_EXPRESSION.html }。
+如果没有测试失败，Catch2 会打印“All tests passed”，CTest 会检查这一字符串；如果检测到了该字符串，就会报告成功。这虽然只是一个有些人为设计的例子，但在某些无法获取退出码的不同情况下可能会非常有用。更多信息请参阅 \url{https://cmake.org/cmake/help/latest/prop_test/PASS_REGULAR_EXPRESSION.html }。
 
 \mySubsubsection{9.5.2}{CMake 脚本测试}
 
-我们将介绍的最后一种测试方法是直接使用 CMake 来运行一个 CMake 脚本文件(就像我们之前创建用来编译着色器的那些脚本一样)。
+我们将介绍的最后一种测试方法是，直接使用 CMake 来运行一个 CMake 脚本文件(就像我们之前创建用来编译着色器的那些脚本一样)。
 
-接下来，我们要添加一个简单的测试，用来验证应用程序运行所需的着色器是否已经成功编译。为了实现这一点，我们需要新建一个名为 shaders-compiled.cmake 的 CMake 脚本，并把它放进我们的 tests 目录里。这个脚本的功能很简单，就是检查我们的着色器文件是否存在；下面展示了一小段代码片段：
+接下来，我们要添加一个简单的测试，用来验证应用程序运行所需的着色器是否已经成功编译。为了实现这一点，需要新建一个名为 shaders-compiled.cmake 的 CMake 脚本，并把它放进我们的 tests 目录里。这个脚本的功能很简单，就是检查着色器文件是否存在；下面展示了一小段代码片段：
 
 \begin{cmake}
 if(NOT EXISTS
@@ -115,11 +119,11 @@ if(NOT EXISTS
 endif()
 \end{cmake}
 
-这虽然不是一个特别精细的测试，但如果它失败了，就能作为一个有用的早期预警，提示整体构建没有正常运行，同时也为我们指明了排查问题的方向。
+这虽然不是一个特别精细的测试，但如果它失败了，就能作为一个有用的早期预警，提示整体构建没有正常运行，同时也指明了排查问题的方向。
 
-我们可以直接从 ch9/part-4/app 目录下运行 cmake -P tests/shaders-compiled.cmake 来直接执行这个文件。当遇到 \verb|message(FATAL_ERROR ...| 命令时，CMake 将会停止处理并返回一个非零的错误代码(我们同样可以使用 \verb|echo $?| 或等效命令来验证这一点)。
+可以直接从 ch9/part-4/app 目录下运行 cmake -P tests/shaders-compiled.cmake 来直接执行这个文件。当遇到 \verb|message(FATAL_ERROR ...| 命令时，CMake 将会停止处理并返回一个非零的错误代码(同样可以使用 \verb|echo $?| 或等效命令来验证这一点)。
 
-为了在我们的顶层项目中运行这个测试，我们可以在 ch9/part-4/app 目录下的 CMakeLists.txt 文件的测试部分添加以下内容：
+为了在顶层项目中运行这个测试，可以在 ch9/part-4/app 目录下的 CMakeLists.txt 文件的测试部分添加以下内容：
 
 \begin{cmake}
 add_test(
@@ -128,15 +132,15 @@ add_test(
   WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 \end{cmake}
 
-这样就会像在命令行里一样运行该文件，并且通过提供 WORKING\_DIRECTORY 变量，我们确保了测试是从 CMAKE\_SOURCE\_DIR(源码目录)而不是构建文件夹中运行的，这样一来，指向着色器文件的相对路径就能正确解析了。
+这样就会像在命令行里一样运行该文件，并且通过提供 WORKING\_DIRECTORY 变量，确保了测试是从 CMAKE\_SOURCE\_DIR(源码目录)而不是构建文件夹中运行的，所以指向着色器文件的相对路径就能正确解析了。
 
-最后再分享一个小技巧：既然我们现在有多个测试要跑，当我们在调试某个特定测试时，跳过其他的测试会很有帮助。在这种情况下，可以使用 -{}-tests-regex(简写为 -R)这个命令行选项，来只筛选出我们想要运行的测试。例如，如果只想运行我们应用程序的单元测试，就可以使用以下命令：
+最后再分享一个小技巧：既然我们现在有多个测试要跑，当在调试某个特定测试时，跳过其他的测试会很有帮助。这时，可以使用 -{}-tests-regex(简写为 -R)这个命令行选项，来只筛选出我们想要运行的测试。例如，只想运行我们应用程序的单元测试，就可以使用以下命令：
 
 \begin{shell}
 ctest --test-dir build/multi-ninja-super-test -R "game of life unit tests" -C Debug
 \end{shell}
 
-CMake 还允许将测试与特定的标签(labels)关联起来。你可以将一个匹配一个或多个标签的模式传递给 ctest，这样它就只会运行带有该特定标签的测试。这可以通过使用 set\_tests\_properties 来实现：
+CMake 还允许将测试与特定的标签关联起来，可以将一个匹配一个或多个标签的模式传递给 ctest，这样就只会运行带有该特定标签的测试。这可以通过使用 set\_tests\_properties 来实现：
 
 \begin{cmake}
 set_tests_properties(
@@ -150,10 +154,9 @@ set_tests_properties(
 ctest --test-dir build/multi-ninja-super-test -L slow -C Debug
 \end{shell}
 
-另外，也可以使用 -{}-label-exclude(简写为 -LE)来实现相反的操作，即不运行任何匹配该标签的测试(在前面的例子中，使用 -LE slow 将运行所有未被标记为 slow 的测试)。
+另外，也可以使用 -{}-label-exclude(简写为 -LE)来实现相反的操作，即不运行匹配该标签的测试(前面的例子中，使用 -LE slow 将运行所有未标记为 slow 的测试)。
 
-ctest 还提供了许多其他可用的命令行参数，值得仔细查看。你可以在以下网址找到它们：
-\url{https://cmake.org/cmake/help/latest/manual/ctest.1.html}。
+ctest 还提供了许多其他可用的命令行参数，值得仔细查看。可以阅读官方内容：\url{https://cmake.org/cmake/help/latest/manual/ctest.1.html}。
 
 
 

@@ -1,7 +1,7 @@
 
 至此，我们的 CMake 之旅也告一段落。本书的初衷始终是尝试分享 CMake 最精华的部分，而不拘泥于细枝末节(诚然，书中难免涉及一些细节，但情况本可能糟糕得多)。我们的理念是展示可实际操作、具有实用价值的示例，供您使用和学习。如果不亲眼见证 CMake 这样的工具在实际项目中的表现，就很难真正领会它的强大功能，更难以入门理解。我们已经涵盖了广泛的内容，希望您现在已掌握必要的工具，能够开始构建自己的库和应用程序，并将您的成果与那些前所未有地易于使用的优秀开源软件进行集成。
 
-尽管如此，仍有许多内容我们尚未涉及，学无止境。如果您有兴趣使用 CMake 为其他平台(例如 Android 或 iOS)构建代码，那么工具链文件值得您深入研究。它们允许您为目标平台构建代码，而该目标平台可以与宿主平台不同。这在为嵌入式设备、移动平台、不同的操作系统或不同的架构(例如 ARM 与 x86\_64)构建代码时非常有用。
+尽管如此，仍有许多内容我们尚未涉及，学无止境。如果有兴趣使用 CMake 为其他平台(例如 Android 或 iOS)构建代码，那么工具链文件值得您深入研究。它们允许您为目标平台构建代码，而该目标平台可以与宿主平台不同。这在为嵌入式设备、移动平台、不同的操作系统或不同的架构(例如 ARM 与 x86\_64)构建代码时非常有用。
 
 我们并未讨论如何在项目中使用成熟的包管理器。建议您探索开源包管理器 Conan (\url{https://conan.io/}) 和 vcpkg (\url{https://github.com/microsoft/vcpkg})，它们都能与 CMake 无缝集成，使依赖主流开源项目变得轻而易举。如果 Conan 和 vcpkg 支持您当前使用的平台和架构，它们会自动下载所需库的预编译二进制文件(正因如此，它们也会用到工具链文件；因此，理解工具链文件的工作原理及其必要性将大有裨益)。
 
@@ -14,9 +14,9 @@ target_link_libraries(
   ${PROJECT_NAME} ... Catch2::Catch2WithMain)
 \end{cmake}
 
-此外，还有持续交付和持续集成的问题，通过自动化构建来应对每次代码变更，从而尽早发现问题。深入探讨这一主题超出了本书的范围，但如果您想查看一个使用 GitHub Actions 来构建、测试和打包代码的简单示例，可以查阅 Minimal CMake 仓库根目录下的 .github/workflows/cmake.yml 文件。
+此外，还有持续交付和持续集成的问题，通过自动化构建来应对每次代码变更，从而尽早发现问题。深入探讨这一主题超出了本书的范围，但如果想查看一个使用 GitHub Actions 来构建、测试和打包代码的简单示例，可以查阅 Minimal CMake 仓库根目录下的 .github/workflows/cmake.yml 文件。
 
-还有大量资源可供您继续学习 CMake。首选起点是 CMake 官方文档(\url{https://cmake.org/cmake/help/latest/})。虽然它并非尽善尽美，但在不断完善中，当您需要查找特定功能或属性的详细信息时，它是不可或缺的核心参考资料。如果您遇到困难需要寻求帮助，CMake Discourse 社区(\url{https://discourse.cmake.org/})是一个极佳的平台，那里有许多 CMake 专家随时准备并乐意解答您的问题(浏览历史问答存档也能发掘出大量有用信息)。除了 CMake Discourse 社区外，您还可以访问 C++ Slack 工作区(\url{https://cpplang.slack.com/})获取更多帮助。那里设有专门的 CMake 频道，汇聚了众多友好热心且拥有丰富 CMake 知识的用户为您答疑解惑。
+还有大量资源可供您继续学习 CMake。首选起点是 CMake 官方文档(\url{https://cmake.org/cmake/help/latest/})。虽然它并非尽善尽美，但在不断完善中，当您需要查找特定功能或属性的详细信息时，它是不可或缺的核心参考资料。如果遇到困难需要寻求帮助，CMake Discourse 社区(\url{https://discourse.cmake.org/})是一个极佳的平台，那里有许多 CMake 专家随时准备并乐意解答您的问题(浏览历史问答存档也能发掘出大量有用信息)。除了 CMake Discourse 社区外，还可以访问 C++ Slack 工作区(\url{https://cpplang.slack.com/})获取更多帮助。那里设有专门的 CMake 频道，汇聚了众多友好热心且拥有丰富 CMake 知识的用户为您答疑解惑。
 
 另一份可能对您有所帮助的资源是《Mastering CMake》，该书最初由 Ken Martin 和 Bill Hoffman 撰写，现可在 \url{https://cmake.org/cmake/help/book/mastering-cmake/} 免费在线阅读。虽然内容略显陈旧，但仍包含大量宝贵信息。提到书籍，Craig Scott 所著的《Professional CMake: A Practical Guide》(\url{https://crascit.com/professionalcmake/})是一本极为详尽的 CMake 参考书，几乎涵盖了您需要了解的所有相关内容。
 

@@ -1,15 +1,15 @@
 
-随着一个库的规模不断扩大，可能会到达这样一个阶段：将整个库拆分成几个较小的部分会变得更加合理。此时，你可能需要开始将你的库视为一个“包”(package)，它由一个或多个不同的库组成。
+随着一个库的规模不断扩大，可能会到达这样一个阶段：将整个库拆分成几个较小的部分会变得更加合理。此时，可能需要开始将库视为一个“包”(package)，它由一个或多个不同的库组成。
 
-将你的包拆分成独立的组件对用户非常有帮助，因为他们只需要链接自己实际需要用到的功能即可。这有助于控制应用程序的二进制文件大小，并通过减少外部依赖的链接时间来提高构建速度。从库开发的角度来看，这样做也有利于代码解耦和打破依赖关系。
+将包拆分成独立的组件对用户非常有帮助，只需要链接自己实际需要用到的功能即可。这有助于控制应用程序的二进制文件大小，并通过减少外部依赖的链接时间来提高构建速度。从库开发的角度来看，这样做也有利于代码解耦和打破依赖关系。
 
-为了演示这一点，我们将更新 mc-draw 库，使其包含三个独立的组件：vertex、line 和 quad。然后，我们就可以在 find\_package 调用中明确指定我们需要哪些组件，如下所示：
+为了演示这一点，将更新 mc-draw 库，使其包含三个独立的组件：vertex、line 和 quad。然后，就可以在 find\_package 调用中明确指定需要哪些组件：
 
 \begin{cmake}
 find_package(mc-draw CONFIG REQUIRED COMPONENTS line quad vertex)
 \end{cmake}
 
-接下来，我们就可以在 target\_link\_libraries 中单独链接它们了：
+接下来，就可以在 target\_link\_libraries 中单独链接它们了：
 
 \begin{cmake}
 target_link_libraries(
@@ -20,13 +20,13 @@ target_link_libraries(
   ...
 \end{cmake}
 
-为了理解如何实现这一点，让我们回顾一下 ch7/part-5/lib/draw/CMakeLists.txt 文件。
+为了理解如何实现这一点，回顾一下 ch7/part-5/lib/draw/CMakeLists.txt 文件。
 
-关键的区别在于，我们不再使用 add\_library 创建一个名为 draw 的单一库，而是用几乎完全相同的方式创建了三个库，分别叫做 vertex、line 和 quad(当然，完全可以创建一些实用函数来减少重复的样板代码，但为了简单起见，示例中省略了这一步，以避免引入任何可能令人困惑的抽象概念)。
+关键的区别在于，不再使用 add\_library 创建一个名为 draw 的单一库，而是用几乎完全相同的方式创建了三个库，分别叫做 vertex、line 和 quad\footnote{当然，完全可以创建一些实用函数来减少重复的样板代码，但为了简单起见，示例中省略了这一步，以避免引入任何可能令人困惑的抽象概念}。
 
-每个库(或组件)都有自己的 -config.cmake 文件，就像我们为顶层包所做的那样。这正是我们在 find\_package 命令中引用的那些组件的生成机制。幸运的是，我们不必亲手去编写这些文件，但我们确实需要更新现有的 mc-draw-config.cmake.in 文件。
+每个库(或组件)都有自己的 <component>-config.cmake 文件，就像为顶层包所做的那样。这正是在 find\_package 命令中引用的那些组件的生成机制。幸运的是，不必亲手去编写这些文件，但确实需要更新现有的 mc-draw-config.cmake.in 文件。
 
-在开始之前，我们需要先谈谈第一个目标：vertex。quad 和 line 都依赖于它(它出现在了它们的 target\_link\_libraries 命令中)。现在由它负责导出 as-c-math 依赖项，因此，我们之前采用的创建 *-targets.cmake 文件的方法现在转移到了 vertex 上(我们现在有了一个 vertex-config.cmake.in 文件，里面包含了之前的逻辑，只不过内部引用的是 vertex-targets.cmake 而不是 mc-draw-targets.cmake)。
+开始之前，需要先谈谈第一个目标：vertex。quad 和 line 都依赖于它。现在由它负责导出 as-c-math 依赖项，之前采用的创建 *-targets.cmake 文件的方法现在转移到了 vertex 上(我们现在有了一个 vertex-config.cmake.in 文件，里面包含了之前的逻辑，只不过内部引用的是 vertex-targets.cmake 而不是 mc-draw-targets.cmake)。
 
 顶层的包配置模板文件 mc-draw-config.cmake.in 已经更新为以下内容：
 
@@ -34,6 +34,7 @@ target_link_libraries(
 @PACKAGE_INIT@
 # valid components that can be searched for
 set(_draw_supported_components vertex line quad)
+
 # iterate through components attempting to be found
 foreach(component ${${CMAKE_FIND_PACKAGE_NAME}_FIND_COMPONENTS})
   # if we couldn't find the component, set the draw library to no
@@ -47,33 +48,32 @@ foreach(component ${${CMAKE_FIND_PACKAGE_NAME}_FIND_COMPONENTS})
 endforeach()
 \end{cmake}
 
-在必需的 @PACKAGE\_INIT@ 字符串之后，我们提供了一个变量，用来存放该包提供的所有可用组件。紧接着，会进行一项检查，以确保用户在 find\_package 中请求的组件都在我们支持的组件列表里。假设用户试图请求一个不存在的组件，例如：
+在必需的 @PACKAGE\_INIT@ 字符串之后，提供了一个变量，用来存放该包提供的所有可用组件。紧接着，会进行一项检查，以确保用户在 find\_package 中请求的组件都在我们支持的组件列表里。假设用户试图请求一个不存在的组件，例如：
 
 \begin{cmake}
 find_package(mc-draw CONFIG REQUIRED COMPONENTS circle)
 \end{cmake}
 
-那么，他们将会看到如下的错误信息：
+那么，将会看到如下的错误信息：
 
 \begin{shell}
 Found package configuration file:
-    ../minimal-cmake/ch7/part-5/lib/draw/install/lib/cmake/mc-draw/
-mc-draw-config.cmake
-  but it set mc-draw_FOUND to FALSE so package "mc-draw" is considered
-to be NOT FOUND. Reason given by package:
-  Unsupported component: circle
+    ../minimal-cmake/ch7/part-5/lib/draw/install/lib/cmake/mc-draw/mc-draw-config.cmake
+  but it set mc-draw_FOUND to FALSE so package "mc-draw" is considered to be NOT FOUND. Reason given by package: Unsupported component: circle
 \end{shell}
 
 这种错误提示对于用户来说非常有用，可以帮助他们判断自己是输错了组件名称，还是试图使用一个根本不存在的组件。
 
-另一个需要注意的重要细节是，我们不必像之前那样，让一个组件严格地直接对应一个单一目标(例如 vertex、quad 和 line 各自独立)。在一个更大的包中，我们可能会选择创建一个 geometry(几何)组件，用来包含应用程序中所有与几何相关的库(例如 vertex、quad、line、circle 等)。
+另一个需要注意的重要细节是，不必像之前那样，让组件严格地直接对应单一目标(例如 vertex、quad 和 line 各自独立)。在一个更大的包中，我们可能会选择创建一个 geometry(几何)组件，用来包含应用程序中所有与几何相关的库(例如 vertex、quad、line、circle 等)。
 
-若想查看展示此技术的简单示例，可以参考 cmake-examples(\url{https://github.com/pr0g/cmake-examples/tree/main/examples/more/components}) 仓库中的 more/components 目录。该示例展示了如何将多个库归入单个组件下(例如，将 hello 和 hey 两个库归入 greetings 组件，而将 goodbye 库归入 farewells 组件)。
+若想查看展示此技术的简单示例，可以参考 cmake-examples(\url{https://github.com/pr0g/cmake-examples/tree/main/examples/more/components}) 仓库中的 more/components 目录。该示例展示了如何将多个库归入单个组件下。例如，将 hello 和 hey 两个库归入 greetings 组件，而将 goodbye 库归入 farewells 组件。
 
 \begin{myNotice}{COMPONENT 与 COMPONENTS 的区别}
-CMake 中不幸存在另一个名为 COMPONENT 的关键字，它恰好也是 install 命令的一部分。它与 find\_package 命令中的 COMPONENTS 关键字毫无关系。
+CMake 中不幸存在另一个名为 COMPONENT 的关键字，恰好也是 install 命令的一部分。它与 find\_package 命令中的 COMPONENTS 关键字毫无关系。
 
-COMPONENT 关键字用于根据库/包的用途来拆分安装的产物(例如，通常建议将运行时和开发功能分开，使用 Runtime 和 Development 作为组件)。我们之前并未在 install 命令的上下文中介绍 COMPONENT 关键字，但若想了解更多关于如何使用它的信息，可以参阅 CMake install 文档(由于网络原因，链接无法访问)和 CMake install 命令文档(由于网络原因，链接无法访问)(cmake -{}-install <build> -{}-component <comp>)。
+COMPONENT 关键字用于根据库/包的用途来拆分安装的产物。例如，通常建议将运行时和开发功能分开，使用 Runtime 和 Development 作为组件。
+
+我们之前并未在 install 命令的上下文中介绍 COMPONENT 关键字，但若想了解更多关于如何使用它的信息，可以参阅 CMake install 文档(\url{https://cmake.org/cmake/help/latest/command/install.html})和 CMake install 命令文档(\url{https://cmake.org/cmake/help/latest/manual/cmake.1.html#install-a-project})(cmake -{}-install <build> -{}-component <comp>)。
 \end{myNotice}
 
 你是否决定使用组件，在很大程度上取决于你正在构建的库的类型和规模。一个重度依赖组件的库的例子是 AWS C++ 软件开发工具包(SDK)(\url{https://github.com/aws/aws-sdk-cpp})，它将其每个主要服务都作为单独的组件提供(例如 s3、ec2 等)。

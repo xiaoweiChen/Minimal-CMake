@@ -1,11 +1,11 @@
 
-我们为了精简和简化应用程序构建流程所采取的一系列措施，确实带来了极大的改善，并且将在未来节省大量的时间和脑力。不过遗憾的是，在这个过程中我们也失去了一些东西，那就是调整依赖项构建方式的能力。
+为了精简和简化应用程序构建流程所采取的一系列措施，确实带来了极大的改善，并且将在未来节省大量的时间和脑力。不过遗憾的是，在这个过程中我们也失去了一些东西，那就是调整依赖项构建方式的能力。
 
-以前当我们使用 FetchContent 并直接构建依赖项时，我们可以传入各种构建选项，来设置是将某个库构建为静态库还是共享库。在第7章中，当我们探讨单独构建并手动安装库时，同样也可以决定如何构建它们。但不幸的是，由于我们现在使用了 ExternalProject\_Add，我们失去了一部分这种灵活性，因为如果不做一些额外的辅助工作，是无法直接将选项传递给 ExternalProject\_Add 命令的。
+以前当使用 FetchContent 并直接构建依赖项时，我们可以传入各种构建选项，来设置是将某个库构建为静态库还是共享库。在第7章中，探讨单独构建并手动安装库时，同样也可以决定如何构建它们。但不幸的是，由于现在使用了 ExternalProject\_Add，失去了一部分这种灵活性，如果不做一些辅助工作，是无法直接将选项传递给 ExternalProject\_Add 命令的。
 
-幸运的是，想要恢复这种失去的灵活性并不难。我们需要做的只是创建自己的 CMake 选项，然后将它们作为 CMAKE\_ARGS 参数的一部分，转发给内部的 ExternalProject\_Add 命令即可。
+幸运的是，想要恢复这种失去的灵活性并不难。需要做的只是创建自己的 CMake 选项，然后将它们作为 CMAKE\_ARGS 参数的一部分，转发给内部的 ExternalProject\_Add 命令即可。
 
-例如，如果我们查看 ch8/part-4/app/third-party/CMakeLists.txt 文件，可以看到在文件顶部，我们添加了两个新的选项：
+例如，查看 ch8/part-4/app/third-party/CMakeLists.txt 文件，可以看到在文件顶部，我们添加了两个新的选项：
 
 \begin{cmake}
 option(
@@ -15,7 +15,7 @@ option(
   MC_DRAW_SHARED "Enable shared library for Draw" OFF)
 \end{cmake}
 
-为了保持一致性，我们使用了与库本身相同的名称，但如果我们想把这些变量和正在构建的应用程序归为一组，也可以自由调整命名。然后，我们将这些新值传递给 ExternalProject\_Add，代码看起来是这样的：
+为了保持一致性，使用了与库本身相同的名称，但如果想把这些变量和正在构建的应用程序归为一组，也可以自由调整命名。然后，将这些新值传递给 ExternalProject\_Add：
 
 \begin{cmake}
 ExternalProject_Add(
@@ -25,9 +25,9 @@ ExternalProject_Add(
   ...)
 \end{cmake}
 
-这样一来，即使我们使用 ExternalProject\_Add 来引入依赖项，依然可以自主决定是将它们构建为静态库还是共享库。至于那些我们不想改动的、由库暴露出来的其他选项，则可以直接硬编码写死。
+这样一来，即使使用 ExternalProject\_Add 来引入依赖项，依然可以自主决定是将它们构建为静态库还是共享库。至于那些不想改动的、由库暴露出来的其他选项，则可以直接硬编码写死。
 
-另外，对于我们的 compile-shader-<platform>.cmake 脚本，也需要做同样的处理。由于我们在 CMakeLists.txt 文件中调用该脚本的方式，USE\_VERBOSE\_SHADER\_OUTPUT 这个设置无法被自动检测到(如果我们使用的是 include 指令，它本可以被识别并添加到主项目的 CMakeCache.txt 文件中的)。为了解决这个问题，我们只需要在 CMakeLists.txt 文件中添加该设置，然后在调用脚本时把它传进去即可：
+另外，对于 compile-shader-<platform>.cmake 脚本，也需要做同样的处理。由于在 CMakeLists.txt 文件中调用该脚本的方式，USE\_VERBOSE\_SHADER\_OUTPUT 这个设置无法自动检测到。如果使用的是 include 指令，本可以识别并添加到主项目的 CMakeCache.txt 文件中的。为了解决这个问题，只需要在 CMakeLists.txt 文件中添加该设置，然后在调用脚本时把它传进去即可：
 
 \begin{cmake}
 option(
@@ -47,9 +47,9 @@ add_custom_command(
 
 完整的示例可以查看 ch8/part-4/app/CMakeLists.txt。
 
-这种变量转发(variable forwarding)的需求主要出现在使用 ExternalProject\_Add 的时候。当采用超级构建(super builds)时，我们需要记住遵循同样的方法，将选项传递给嵌套的应用程序。这也是为什么有时候保留一个普通的非超级构建项目会很有用(可以参考 ch8/part-4/app/CMakePresets.json 中的 multi-ninja 和 multi-ninja-super CMake 预设作为示例)。
+这种变量转发的需求主要出现在使用 ExternalProject\_Add 的时候。当采用超级构建时，需要记住遵循同样的方法，将选项传递给嵌套的应用程序。这也是为什么有时候保留一个普通的非超级构建项目会很有用(可以参考 ch8/part-4/app/CMakePresets.json 中的 multi-ninja 和 multi-ninja-super CMake 预设作为示例)。
 
-通常来说，需要为一个应用程序配置的选项数量并不多，你可以把那些预计不会变动的剩余选项直接硬编码在 ExternalProject\_Add 调用本身中。不过，如果能提供一种在必要时修改这些选项的途径，也会非常实用。
+通常来说，需要为一个应用程序配置的选项数量并不多，可以把那些预计不会变动的剩余选项直接硬编码在 ExternalProject\_Add 调用本身中。若能提供一种在必要时修改这些选项的途径，也会非常实用。
 
 
 

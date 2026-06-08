@@ -96,20 +96,20 @@ MC_GOL_EXPORT mc_gol_board_t* mc_gol_create_board(
   int32_t width, int32_t height); 
 \end{cpp}
 
-在 Windows 上，当构建 mc\_gol 时，该宏会被替换为 \verb|__declspec(dllexport)|；而当它随后作为依赖项使用时，MC\_GOL\_EXPORT 则会替换为 \verb|__declspec(dllimport)|。
+在 Windows 上，当构建 mc\_gol 时，该宏会替换为 \verb|__declspec(dllexport)|；随后作为依赖项使用时，MC\_GOL\_EXPORT 则会替换为 \verb|__declspec(dllimport)|。
 
-\mySubsubsection{4.4.1}{让程序在 Windows 上正常运行}
+\mySubsubsection{4.4.1}{在 Windows 上正常运行}
 
 我们快要完成了！最后需要修改的是应用程序的 CMakeLists.txt 文件(ch4/part-3/app/CMakeLists.txt)，以确保在 Windows 上能正确运行。
 
-让我们将 MC\_GOL\_SHARED 设置为 ON 来配置并构建项目，如下所示：
+将 MC\_GOL\_SHARED 设置为 ON 来配置并构建项目：
 
 \begin{shell}
 cmake -B build -DMC_GOL_SHARED=ON
 cmake --build build 
 \end{shell}
 
-假设默认选择了 Visual Studio 作为生成器(由于它是多配置生成器，除非指定了其他配置，否则可执行文件将位于 Debug/ 文件夹中)，我们可以使用以下命令尝试运行应用程序：
+假设默认选择了 Visual Studio 作为生成器，可以使用以下命令尝试运行应用程序：
 
 \begin{shell}
 ./build/Debug/minimal-cmake_game-of-life_console.exe
@@ -118,14 +118,12 @@ cmake --build build
 不幸的是，程序在启动时会失败，并出现以下错误：
 
 \begin{shell}
-C:/Path/to/minimal-cmake/ch4/part-3/app/build/Debug/minimal-cmake_
-game-of-life_console.exe: error while loading shared libraries: ?:
-cannot open shared object file: No such file or directory
+C:/Path/to/minimal-cmake/ch4/part-3/app/build/Debug/minimal-cmake_game-of-life_console.exe: error while loading shared libraries: ?:cannot open shared object file: No such file or directory
 \end{shell}
 
 出现此问题的原因是应用程序无法找到并加载 mc-gol.dll。这是因为在 Windows 上，应用程序查找共享库(即动态链接库，DLL)时，会首先在可执行文件所在的同一文件夹中搜索，然后在 PATH 环境变量指定的路径中搜索。由于我们既没有告知可执行文件去何处查找 mc-gol.dll，也没有将该 DLL 移动到可执行文件旁边，因此它无法被找到。
 
-为了解决这个问题，我们可以在终端中更新 PATH 变量：
+为了解决这个问题，可以在终端中更新 PATH 变量：
 
 \begin{shell}
 set PATH=C:\Path\to\minimal-cmake\ch4\part-3\app\build\_deps\minimalcmake-gol-build\Debug;%PATH%
@@ -133,7 +131,7 @@ set PATH=C:\Path\to\minimal-cmake\ch4\part-3\app\build\_deps\minimalcmake-gol-bu
 
 然而，这是一个繁琐的手动步骤，并且涉及绝对路径(移植性不佳)。更好的做法是直接将 DLL 复制或移动到与可执行文件相同的文件夹中。
 
-在我们的示例中，有两种方法可以实现这一点。第一种方法是将 mc\_gol 的 RUNTIME\_OUTPUT\_DIRECTORY 更新为当前可执行文件的输出目录。我们可以在应用程序的 CMakeLists.txt 文件中添加以下这一行：
+示例中，有两种方法可以实现这一点。第一种方法是将 mc\_gol 的 RUNTIME\_OUTPUT\_DIRECTORY 更新为当前可执行文件的输出目录。可以在应用程序的 CMakeLists.txt 文件中添加以下这一行：
 
 \begin{cmake}
 if(WIN32)
@@ -143,11 +141,11 @@ if(WIN32)
 endif()
 \end{cmake}
 
-由于 mc-gol 是由我们自己构建的，我们可以像处理本地添加的库一样为其设置属性。上述命令可确保 mc-gol.dll 直接输出到 buildDebug 目录，而不是默认的 build\_depsminimal-cmake-gol-buildDebug 目录。此外，该命令还能正确处理单配置和多配置生成器(例如，如果切换到 Ninja 这种单配置生成器，mc-gol.dll 将会被放置在 build 文件夹中)。
+由于 mc-gol 是自己构建的，我们可以像处理本地添加的库一样为其设置属性。上述命令可确保 mc-gol.dll 直接输出到 buildDebug 目录，而不是默认的 build\_depsminimal-cmake-gol-buildDebug 目录。此外，该命令还能正确处理单配置和多配置生成器。
 
-顺便提一下，值得注意的是：在 Windows 上，RUNTIME\_OUTPUT\_DIRECTORY 适用于 .dll 文件(以及可执行文件)；而在 macOS 和 Linux 上，对应的属性是 LIBRARY\_OUTPUT\_DIRECTORY，它适用于 .dylib(macOS)和 .so(Linux)共享库文件。这一点可能有些反直觉，但在后续回到 ch4/part4 的内容时将变得非常重要。
+在 Windows 上，RUNTIME\_OUTPUT\_DIRECTORY 适用于 .dll 文件(以及可执行文件)；而在 macOS 和 Linux 上，对应的属性是 LIBRARY\_OUTPUT\_DIRECTORY，它适用于 .dylib(macOS)和 .so(Linux)共享库文件。这一点可能有些反直觉，但在后续回到 ch4/part4 的内容时将变得非常重要。
 
-将 mc-gol.dll 复制到与可执行文件相同目录的第二种方法是使用 CMake 自定义命令(custom command)。我们将使用的命令如下：
+将 mc-gol.dll 复制到与可执行文件相同目录的第二种方法是，使用 CMake 自定义命令(custom command)：
 
 \begin{cmake}
 if(WIN32)
@@ -161,15 +159,15 @@ if(WIN32)
 endif()
 \end{cmake}
 
-这段代码设置了一个自定义命令，使其在构建完成后立即执行(POST\_BUILD)。该命令绑定到我们的应用程序目标上，其作用是将目标文件(\verb|$<TARGET_FILE:mc-gol>|)复制到应用程序目标二进制文件所在的目录(\verb|$<TARGET_FILE_DIR:${PROJECT_NAME}>|)。具体而言，当 mc-gol.dll 构建完成时，它首先会被写入 \verb|build\_deps\minimal-cmake-gol-build\Debug\mc-gol.dll|，随后在我们的应用程序(minimal-cmake\_game-of-life\_console)构建结束后，被复制到\verb|build\Debug| 目录中。
+这段代码设置了一个自定义命令，使其在构建完成后立即执行(POST\_BUILD)。该命令绑定到应用程序目标上，其作用是将目标文件(\verb|$<TARGET_FILE:mc-gol>|)复制到应用程序目标二进制文件所在的目录(\verb|$<TARGET_FILE_DIR:${PROJECT_NAME}>|)。具体而言，当 mc-gol.dll 构建完成时，首先会写入 \verb|build\_deps\minimal-cmake-gol-build\Debug\mc-gol.dll|，随后应用(minimal-cmake\_game-of-life\_console)构建结束后，复制到\verb|build\Debug| 目录中。
 
-与使用 \verb|set_target_properties(... RUNTIME_OUTPUT_DIRECTORY ...)| 方法相比，这种方法的一个优势在于它同样适用于当前构建树之外的库(例如通过 find\_package 查找到的已安装库，这将在第6章中介绍；以及通过 ExternalProject\_Add 引入的库)。这种一致性是推荐该方法的原因之一；不过，具体选择仍取决于你所构建的应用程序类型。如果你确定该库始终会通过 FetchContent 或 add\_subdirectory 包含在主构建中，那么坚持使用设置 RUNTIME\_OUTPUT\_DIRECTORY 的方式也是一个不错的选择。
+与使用 \verb|set_target_properties(... RUNTIME_OUTPUT_DIRECTORY ...)| 方法相比，这种方法的一个优势在于它同样适用于当前构建树之外的库。这种一致性是推荐该方法的原因；不过，具体选择仍取决于构建的应用类型。如果确定该库始终会通过 FetchContent 或 add\_subdirectory 包含在主构建中，坚持使用设置 RUNTIME\_OUTPUT\_DIRECTORY 的方式也是一个不错的选择。
 
-\mySubsubsection{4.4.2}{让程序在 macOS 和 Linux 上随意移动(支持重定位)}
+\mySubsubsection{4.4.2}{在 macOS 和 Linux 上随意移动(支持重定位)}
 
-我们花了一些时间解决 Windows 上的 DLL 加载问题，但 macOS 和 Linux 同样需要特别处理，才能确保程序在不同路径下可靠运行。在 Windows 上，我们必须将 mc-gol.dll 复制到应用程序文件夹中，否则应用根本无法启动。好消息是，在 macOS 和 Linux 上通常不需要这样做，因为在构建项目时，应用程序会记录共享库的位置，并知道从哪里加载它。
+我们花了一些时间解决 Windows 上的 DLL 加载问题，但 macOS 和 Linux 同样需要特别处理，才能确保程序在不同路径下可靠运行。在 Windows 上，必须将 mc-gol.dll 复制到应用程序文件夹中，否则应用根本无法启动。在 macOS 和 Linux 上通常不需要这样做，在构建项目时，应用程序会记录共享库的位置，并知道从哪里加载。
 
-这种方式一直有效，直到我们决定将库移动到其他位置。假设我们想将项目内容打包成压缩文件分享给朋友，或者仅仅是在另一台机器上验证其是否能正常运行。如果直接尝试这样做，你很可能会看到如下错误：
+这种方式一直有效，直到决定将库移动到其他位置。假设将项目内容打包成压缩文件分享给朋友，或者仅仅是在另一台机器上验证其是否能正常运行。如果直接尝试这样做，很可能会看到如下错误：
 
 \begin{shell}
 dyld[10168]: Library not loaded: @rpath/libmc-gol.dylib
@@ -177,30 +175,31 @@ Reason: tried: '/path/to/minimal-cmake/ch4/part-3/app/build/_deps/
 minimal-cmake-gol-build/libmc-gol.dylib' (no such file)
 \end{shell}
 
-这是因为在构建时，库的绝对路径已经被硬编码(baked)到了我们的应用程序中。这意味着我们可以随意移动应用程序(minimal-cmake\_game-of-life\_console)，但如果移动了 mc-gol.dylib(macOS)或 mc-gol.so(Linux)，程序就会崩溃。
+这是因为在构建时，库的绝对路径已经硬编码到了应用中。所以动应用程序(minimal-cmake\_game-of-life\_console)没问题，但如果移动了 mc-gol.dylib(macOS)或 mc-gol.so(Linux)，程序就会崩溃。
 
 幸运的是，有一个简单的解决方法。
 
-我们将通过修改可执行文件的 RPATH(运行时搜索路径)变量来解决这个问题，使其包含 macOS 上的 \verb|@loader_path| 和 Linux 上的 \verb|$ORIGIN|。这实际上是一种引用应用程序在文件系统中任意位置的方法。其效果是，与 Windows 类似，我们的应用程序将在其运行所在的文件夹中查找共享库，因此我们只需将共享库(.dylib/.so)复制到应用程序文件夹即可。这一操作仅在需要分发应用程序时才必须进行，我们可以通过 \verb|set_target_properties(... LIBRARY_OUTPUT_DIRECTORY ...)| 来实现，也可以沿用之前复制 Windows .dll 文件到同一文件夹的方法。
+我们将通过修改可执行文件的 RPATH(运行时搜索路径)变量来解决这个问题，使其包含 macOS 上的 \verb|@loader_path| 和 Linux 上的 \verb|$ORIGIN|，这是一种引用应用程序在文件系统中任意位置的方法。其效果是，与 Windows 类似，应用将在其运行所在的文件夹中查找共享库，因此只需将共享库(.dylib/.so)复制到应用程序文件夹即可。这一操作仅在需要分发应用程序时才必须进行，可以通过 \verb|set_target_properties(... LIBRARY_OUTPUT_DIRECTORY ...)| 来实现，也可以沿用之前复制 .dll 文件到同一文件夹的方法。
 
 要修改 RPATH 变量，可以使用以下 CMake 命令：
 
 \begin{cmake}
 set_target_properties(
   ${PROJECT_NAME} PROPERTIES BUILD_RPATH @loader_path) # macOS only
+
 set_target_properties(
   ${PROJECT_NAME} PROPERTIES BUILD_RPATH $ORIGIN) # Linux only
+
 set_target_properties(
   ${PROJECT_NAME}
   PROPERTIES
     BUILD_RPATH
-"$<$<PLATFORM_ID:Linux>:$ORIGIN>$<$<PLATFORM_ID:Darwin>:@loader_
-path>")# Combined
+  "$<$<PLATFORM_ID:Linux>:$ORIGIN>$<$<PLATFORM_ID:Darwin>:@loader_path>") # Combined
 \end{cmake}
 
-前面的代码分别展示了针对 macOS 和 Linux 的 set\_target\_properties 写法，随后提供了一个跨平台的合并版本，该版本利用生成器表达式(generator expressions)根据当前平台设置正确的 RPATH 值(在这种情况下，Windows 上不会设置任何内容)。
+前面的代码分别展示了针对 macOS 和 Linux 的 set\_target\_properties 写法，随后提供了一个跨平台的合并版本，该版本利用生成器表达式根据当前平台设置正确的 RPATH 值(Windows 上不会进行设置)。
 
-要检查 RPATH 的值，可以在 macOS 上使用 otool 工具，或在 Linux 上使用 readelf 工具(这两个工具分别用于显示各自平台上的目标文件信息)。在 macOS 上执行 otool -l minimal-cmake\_game-of-life\_console 命令，或在 Linux 上执行 readelf -d minimal-cmake\_game-of-life\_console 命令，即可查看相关配置值。
+要检查 RPATH 的值，可以在 macOS 上使用 otool 工具，或在 Linux 上使用 readelf 工具(这两个工具分别用于显示各自平台上的目标文件信息)。在 macOS 上执行 otool -l minimal-cmake\_game-of-life\_console 命令，或在 Linux 上执行 readelf -d minimal-cmake\_game-of-life\_console 命令，即可查看相关配置。
 
 以下是 macOS 上 otool 的输出片段：
 
@@ -218,9 +217,12 @@ Load command 16
 0x..01d (RUNPATH) Library runpath: [$ORIGIN]
 \end{shell}
 
-我们可以看到，\verb|@loader_path| 和 \verb|$ORIGIN| 已按预期正确显示。
+可以看到，\verb|@loader_path| 和 \verb|$ORIGIN| 已按预期正确显示。
 
-如需深入了解 CMake 中的 RPATH 处理机制，请访问：\url{https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling} 。在配置共享库方面还有许多不同的方法，而我们目前仅触及了皮毛。这里我们探讨了一种可行的解决方案，但它并不适用于所有场景。根据你所开发的应用程序类型，这一领域值得持续深入探索。在本书后续讨论库的安装与项目打包时，我们一定会再次回顾这些主题。
+如需深入了解 CMake 中的 RPATH 处理机制，请访问：\url{https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling} 。
+
+在配置共享库方面还有许多不同的方法，而我们目前仅触及了皮毛。这里我们探讨了一种可行的解决方案，但它并不适用于所有场景。根据开发的应用类型，这一领域值得持续深入探索。
+
 
 
 

@@ -1,30 +1,30 @@
-为应用程序创建端到端测试通常是一项挑战，这往往需要借助外部工具或脚本语言向应用程序发送指令来驱动其运行。为了支持这一点，我们将在“生命游戏”(Game of Life)应用程序中引入最后一个库。这个库不仅能增强我们的应用程序，还将使其具备端到端的可测试性。
+为应用程序创建端到端测试通常是一项挑战，这往往需要借助外部工具或脚本语言向应用程序发送指令来驱动其运行。为了支持这一点，我们将在“生命游戏”应用中引入最后一个库。这个库不仅能增强我们的应用程序，还将使其具备端到端的可测试性。
 
-我们要引入的库名为 Dear ImGui (\url{https://github.com/ocornut/imgui})，这是一个开源(MIT 许可证)的即时模式图形用户界面(GUI)库。它最初是为游戏开发设计的，但如今已被广泛应用于各种类型的软件中。
+我们要引入的库名为 Dear ImGui (\url{https://github.com/ocornut/imgui})，这是一个开源(MIT 许可证)的即时模式图形用户界面(GUI)库。它最初是为游戏开发设计的，但如今已广泛应用于各种类型的软件中。
 
 \begin{myNotice}{即时模式与保留模式 UI}
-UI 库主要有两种风格，通常被称为保留模式和即时模式。
+UI 库主要有两种风格，通常称为保留模式和即时模式。
 
-保留模式的 UI 通常需要显式地创建和管理其控件。一个流行的例子就是 Qt(发音同 cute)UI 库。而即时模式的库则不需要预先创建控件；相反，只需调用一个函数就能直接显示出一个 UI 元素。
+保留模式的 UI 需要显式地创建和管理其控件。一个流行的例子就是 Qt(发音同 cute)UI 库。而即时模式的库则不需要预先创建控件；相反，只需调用一个函数就能直接显示出一个 UI 元素。
 
 这两种方法各有优缺点。保留模式往往更受重 UI 应用程序的青睐，而即时模式则更适合用于游戏的图形覆盖层或开发者工具(当然两者都有例外)。我们之所以选择 Dear ImGui，是因为它易于使用，并且能非常简单地与 SDL 2 集成。
 \end{myNotice}
 
 \mySubsubsection{9.4.1}{集成 UI 库}
 
-在深入研究如何为我们的应用程序创建端到端测试之前，我们首先将 Dear ImGui 添加到项目中。初始集成如 ch9/part-2 所示。与 bgfx 一样，Dear ImGui 并不原生支持 CMake，但是，由于 Dear ImGui 是一个相对较小的库，因此很容易为其添加一个 CMake 包装器。
+深入研究如何为应用创建端到端测试之前，首先将 Dear ImGui 添加到项目中。初始集成如 ch9/part-2 所示。与 bgfx 一样，Dear ImGui 并不原生支持 CMake，但是，由于 Dear ImGui 是一个相对较小的库，很容易为其添加一个 CMake 包装器。
 
-我们将使用的仓库是 \url{https://github.com/pr0g/imgui.cmake}，它采用的方法与我们在第 6 章中看到的 bgfx CMake 仓库非常相似。主要的 Dear ImGui 仓库被嵌入为一个 Git 子模块，并且在仓库的根目录下添加了一个 CMakeLists.txt 文件，用于使用 CMake 聚合源文件并生成一个库(这使得与 FetchContent 或 ExternalProject\_Add 集成成为可能)。
+我们将使用的仓库是 \url{https://github.com/pr0g/imgui.cmake}，其采用的方法与第 6 章中看到的 bgfx CMake 仓库非常相似。主要的 Dear ImGui 仓库被嵌入为一个 Git 子模块，并且在仓库的根目录下添加了一个 CMakeLists.txt 文件，用于使用 CMake 聚合源文件并生成一个库(这使得与 FetchContent 或 ExternalProject\_Add 集成成为可能)。
 
-我们在 ch9/part-2/third-party/CMakeLists.txt 中将 Dear ImGui 作为一个新的第三方依赖项添加，并相应地更新了我们的超级构建项目和主 CMakeLists.txt 文件，以链接到这个新的依赖项。
+我们在 ch9/part-2/third-party/CMakeLists.txt 中将 Dear ImGui 作为一个新的第三方依赖项添加，并相应地更新了超级构建项目和主 CMakeLists.txt 文件，以链接到这个新的依赖项。
 
-我们将要做的另一个重要更改是，终于将我们的应用程序从使用 C 语言切换到 C++。这是为了使其能够集成 Dear ImGui 测试引擎(Test Engine)做准备。Dear ImGui 是用 C++ 编写的，虽然它确实存在 C 语言绑定(例如 \url{https://github.com/cimgui/cimgui}，它也附带了 CMake 支持)，但遗憾的是，针对其测试库的 C 语言绑定尚未存在，因此升级到 C++ 是一个必要的步骤。不过，这一更改非常小，而且由于我们选择了使用 C++20，我们可以继续利用“指定初始化器”(designated initializers，这是我们之前在 C 语言中用来初始化结构体的便捷方式)，只需对语法进行微小的调整即可。
+我们将要做的另一个重要更改是，终于将应用从使用 C 语言切换到 C++。这是为了使其能够集成 Dear ImGui 测试引擎(Test Engine)做准备。Dear ImGui 是用 C++ 编写的，虽然它确实存在 C 语言绑定(例如 \url{https://github.com/cimgui/cimgui}，它也附带了 CMake 支持)，但遗憾的是，针对其测试库的 C 语言绑定尚未存在，因此升级到 C++ 是一个必要的步骤。不过，这一更改非常小，而且由于我们选择了使用 C++20，我们可以继续利用“指定初始化器”\footnote{designated initializers，这是我们之前在 C 语言中用来初始化结构体的便捷方式}，只需对语法进行微小的调整即可。
 
-在集成 Dear ImGui 之前，我们还需要做一些小的补充(参见 ch9/part-2/app/imgui)。首先是渲染后端(因为我们正在使用 bgfx，所以我们需要它来实现 Dear ImGui 所需的几个函数)，其次是平台后端(在本例中，我们使用 Dear ImGui 仓库提供的 SDL2 平台后端，地址为 \url{https://github.com/ocornut/imgui/tree/master/backends})。
+在集成 Dear ImGui 之前，我们还需要做一些小的补充(参见 ch9/part-2/app/imgui)。首先是渲染后端，因为正在使用 bgfx，所以我们需要它来实现 Dear ImGui 所需的几个函数；其次是平台后端，我们使用 Dear ImGui 仓库提供的 SDL2 平台后端，地址为 \url{https://github.com/ocornut/imgui/tree/master/backends}。
 
-添加了这些更改后，我们现在可以添加我们的 Dear ImGui 代码了。我们将添加一些简单的选项，以使与我们的“生命游戏”应用程序的交互更加容易。这些更改包括一个模拟时间控制，用于调整每次更新之间的时间间隔；能够暂停和恢复模拟；在暂停时逐帧推进模拟；清空棋盘；以及将棋盘恢复到原始状态。结果如图 9.1 所示。
+添加了这些更改后，现在可以添加 Dear ImGui 代码了。我们将添加一些简单的选项，以使与“生命游戏”应用的交互更加容易。这些更改包括一个模拟时间控制，用于调整每次更新之间的时间间隔；能够暂停和恢复模拟；在暂停时逐帧推进模拟；清空棋盘；以及将棋盘恢复到原始状态。结果如图 9.1 所示。
 
-\myGraphic{0.6}{content/part3/chapter9/images/1.png}{图 9.1：带有 Dear ImGui 控件的生命游戏}
+\myGraphic{0.5}{content/part3/chapter9/images/1.png}{图 9.1：带有 Dear ImGui 控件的生命游戏}
 
 简单提醒一下，要配置并构建前面展示的示例，请导航至 ch9/part-2/app 目录并使用以下命令：
 
@@ -32,31 +32,31 @@ UI 库主要有两种风格，通常被称为保留模式和即时模式。
 cmake --workflow --preset multi-ninja-super
 \end{shell}
 
-然后，你可以通过运行生成的可执行文件来启动应用程序(同样是在同一个目录下)：
+然后，可以通过运行生成的可执行文件来启动应用程序(同样是在同一个目录下)：
 
 \begin{shell}
 ./build/multi-ninja-super/Release/minimal-cmake_game-of-life_window
 \end{shell}
 
-Dear ImGui 功能极其强大，并且自带海量的内置功能；我们这里的简单示例仅仅是触及了它的皮毛。如果你想看看 Dear ImGui 还能做些什么，不妨试着在 ImGui::NewFrame() 之后加上一行 ImGui::ShowDemoWindow() 的调用，这样就能更直观地见识到它的全能之处啦。
+Dear ImGui 功能极其强大，并且自带海量的内置功能；这里的简单示例仅仅是触及了其皮毛。如果想看看 Dear ImGui 还能做些什么，不妨试着在 ImGui::NewFrame() 之后加上一行 ImGui::ShowDemoWindow() 的调用，这样就能更直观地见识到其全能之处啦。
 
 \mySubsubsection{9.4.2}{使用 Dear ImGui 集成端到端测试}
 
-在集成了 Dear ImGui 之后，我们现在可以着手引入 Dear ImGui Test Engine(可从 \url{https://github.com/ocornut/imgui_test_engine} 获取)。
+集成了 Dear ImGui 之后，现在可以着手引入 Dear ImGui Test Engine(可从 \url{https://github.com/ocornut/imgui_test_engine} 获取)。
 
-这个测试引擎的授权协议限制稍多，在某些情况下需要获得付费授权(详情请参阅其 LICENSE.txt 文件)。不过，对于以开源许可证发布的衍生软件(例如本书配套的源代码)，它是可以免费使用的。
+这个测试引擎的授权协议限制稍多，某些情况下需要获得付费授权(详情请参阅其 LICENSE.txt 文件)。不过，对于以开源许可证发布的衍生软件(例如本书配套的源代码)可以免费使用。
 
-将目光转向 ch9/part-3/app，我们首先要做的是将第三方依赖项从 imgui.cmake 升级为 imgui-test-engine.cmake(可参考 \url{https://github.com/pr0g/imgui-test-engine.cmake}；它沿用了之前 imgui.cmake 库的模式)。imgui-test-engine.cmake 库公开依赖于 imgui.cmake(即 imgui.cmake 是一个传递性依赖)，因此我们只需对 CMakeLists.txt 文件做这个小小的改动，一切就能像之前一样正常工作。
+将目光转向 ch9/part-3/app，首先要做的是将第三方依赖项从 imgui.cmake 升级为 imgui-test-engine.cmake(可参考 \url{https://github.com/pr0g/imgui-test-engine.cmake}，沿用了之前 imgui.cmake 库的模式)。imgui-test-engine.cmake 库公开依赖于 imgui.cmake(即 imgui.cmake 是一个传递性依赖)，因此只需对 CMakeLists.txt 文件做这个小小的改动，一切就能像之前一样正常工作。
 
-Dear ImGui Test Engine 要求我们修改源代码才能集成。而我们只希望这些代码在测试模式下被编译和执行。为了实现这一点，我们可以使用一个 CMake 选项来决定是构建一个可测试版本的应用程序，还是构建一个常规版本。在 ch9/part-3/app/CMakeLists.txt 的顶部，我们有以下这一行：
+Dear ImGui Test Engine 要求我们修改源代码才能集成。而我们只希望这些代码在测试模式下被编译和执行。为了实现这一点，可以使用一个 CMake 选项来决定是构建一个可测试版本的应用程序，还是构建一个常规版本。在 ch9/part-3/app/CMakeLists.txt 的顶部，有以下这一行：
 
 \begin{cmake}
 option(MC_GOL_APP_BUILD_TESTING "Enable testing" OFF)
 \end{cmake}
 
-这个选项默认是关闭的(OFF)，但如果用户在配置时传入 \verb|-DMC_GOL_APP_BUILD_TESTING=ON|(或者在 CMake 预设中添加或更新此设置)，测试功能就会被启用。就像本章早些时候为库添加测试一样，测试目标本身也被包裹在 \verb|if (MC_GOL_APP_BUILD_TESTING)| 条件判断中。
+这个选项默认是关闭的(OFF)，但如果用户在配置时传入 \verb|-DMC_GOL_APP_BUILD_TESTING=ON|(或者在 CMake 预设中添加或更新此设置)，测试功能就会启用。就像本章早些时候为库添加测试一样，测试目标本身也包裹在 \verb|if (MC_GOL_APP_BUILD_TESTING)| 条件判断中。
 
-因为我们是在测试一个应用程序而不是一个库，所以不能像以前那样简单地添加一个新的测试目标并链接到我们的应用程序上 --- 毕竟 CMake 不允许直接链接到可执行文件。因此，我们必须重新编译一遍应用程序，只不过这次要开启测试代码。为了避免在 app/CMakeLists.txt 文件中写太多重复的代码，我们引入了一个名为 \verb|${PROJECT_NAME}-common| 的新 INTERFACE 目标。INTERFACE 目标允许你指定一些使用要求，包括源文件、编译定义、依赖库等等。这个目标本身不会被构建，但其他目标(在我们的例子中就是常规的应用程序和测试版应用程序)只需通过调用 target\_link\_libraries 关联这个新的 \verb|${PROJECT_NAME}-common| 目标即可直接使用它。
+因为是在测试一个应用程序而不是一个库，所以不能像以前那样简单地添加一个新的测试目标并链接到应用上 --- 毕竟 CMake 不允许直接链接到可执行文件。因此，必须重新编译一遍应用程序，只不过这次要开启测试代码。为了避免在 app/CMakeLists.txt 文件中写太多重复的代码，我们引入了一个名为 \verb|${PROJECT_NAME}-common| 的新 INTERFACE 目标。INTERFACE 目标允许指定一些使用要求，包括源文件、编译定义、依赖库等等。这个目标本身不会构建，但其他目标(例子中就是常规的应用程序和测试版应用程序)只需通过调用 target\_link\_libraries 关联这个新的 \verb|${PROJECT_NAME}-common| 目标即可直接使用。
 
 下面是来自 ch9/part-3/app/CMakeLists.txt 中使用这种方法的一个代码片段：
 
@@ -73,9 +73,9 @@ target_link_libraries(
   ${PROJECT_NAME} PRIVATE ${PROJECT_NAME}-common)
 \end{cmake}
 
-我们首先使用 PROJECT\_NAME 变量加上 common 后缀来创建一个新的库，并将其标记为 INTERFACE。接着，我们像之前一样添加源文件和依赖库，只不过这次不是直接添加到可执行文件中，而是添加到了这个 INTERFACE 库里。在使用 add\_executable 创建好可执行文件之后，我们只需要链接 \verb|${PROJECT_NAME}-common|，就能引入其中定义的所有使用要求。好消息是，我们可以对我们的 \verb|${PROJECT_NAME}-test| 可执行目标做完全相同的操作，而无需再重复写任何代码。
+首先使用 PROJECT\_NAME 变量加上 common 后缀来创建一个新的库，并将其标记为 INTERFACE。接着，像之前一样添加源文件和依赖库，只不过这次不是直接添加到可执行文件中，而是添加到了这个 INTERFACE 库里。在使用 add\_executable 创建好可执行文件之后，只需要链接 \verb|${PROJECT_NAME}-common|，就能引入其中定义的所有使用要求。好消息是，可以对 \verb|${PROJECT_NAME}-test| 可执行目标做完全相同的操作，而无需再重复写任何代码。
 
-不过要注意，目标属性(Target properties)仅适用于设置它们的那个目标本身。所以如果我们将属性设置在 \verb|${PROJECT_NAME}-common| 上，它们并不会自动传递给我们的主应用程序(\verb|${PROJECT_NAME}|)或测试目标(\verb|${PROJECT_NAME}-test|)。为了避免在两个目标之间重复编写代码，一个变通的解决办法是创建一个名为 set\_common\_target\_properties 的 CMake 函数，让它接收一个目标作为参数。然后，我们就可以把共享的代码放进这个函数里，并分别为我们的主应用程序和测试代码调用这个新函数。下面是一个展示这种做法的代码片段(完整示例请参见 ch9/part-3/app/CMakeLists.txt):
+不过要注意，目标属性仅适用于设置它们的那个目标本身。所以如果将属性设置在 \verb|${PROJECT_NAME}-common| 上，并不会自动传递给我们的主应用程序(\verb|${PROJECT_NAME}|)或测试目标(\verb|${PROJECT_NAME}-test|)。为了避免在两个目标之间重复编写代码，一个变通的解决办法是创建一个名为 set\_common\_target\_properties 的 CMake 函数，让它接收一个目标作为参数。然后，就可以把共享的代码放进这个函数里，并分别为主应用程序和测试代码调用这个新函数。下面是一个展示这种做法的代码片段(完整示例请参见 ch9/part-3/app/CMakeLists.txt):
 
 \begin{cmake}
 function(set_common_target_properties TARGET_NAME)
@@ -86,14 +86,14 @@ endfunction()
 set_common_target_properties(${PROJECT_NAME})
 \end{cmake}
 
-为了有条件地包含我们的测试代码，我们可以利用 C 预处理器(宏)来对特定的代码块进行条件编译。在应用程序的 CMakeLists.txt 文件中，当我们定义新的测试目标时，设置了 MC\_GOL\_APP\_BUILD\_TESTING 这个编译定义(为了保持一致性，它和 CMake 选项使用了相同的名称，但实际上并不强制要求必须一样)：
+为了有条件地包含测试代码，可以利用 C 预处理器(宏)来对特定的代码块进行条件编译。在应用的 CMakeLists.txt 文件中，当定义新的测试目标时，设置了 MC\_GOL\_APP\_BUILD\_TESTING 这个编译定义(为了保持一致性，它和 CMake 选项使用了相同的名称，但实际上并不强制要求必须一样)：
 
 \begin{cmake}
 target_compile_definitions(
   ${PROJECT_NAME}-test PRIVATE MC_GOL_APP_BUILD_TESTING)
 \end{cmake}
 
-在 main.cpp 文件中，我们就可以用 \#ifdef 将测试初始化代码包裹起来了：
+在 main.cpp 文件中，就可以用 \#ifdef 将测试初始化代码包裹起来了：
 
 \begin{cpp}
 #ifdef MC_GOL_APP_BUILD_TESTING
@@ -113,11 +113,11 @@ target_sources(
   ${PROJECT_NAME}-test PRIVATE tests/gol-tests.cpp)
 \end{cmake}
 
-接着，在我们的主更新循环(main update loop)中，我们再次利用 MC\_GOL\_APP\_BUILD\_TESTING 来包裹对 ImGuiTestEngine\_IsTestQueueEmpty(engine) 的调用，以此来判断所有测试是否都已经运行完毕。当这一条件满足时，我们会确保运行的总测试数量等于成功的测试总数，然后终止应用程序，根据结果返回 0(代表成功)或 1(代表失败)。
+接着，在主更新循环中，再次利用 MC\_GOL\_APP\_BUILD\_TESTING 来包裹对 ImGuiTestEngine\_IsTestQueueEmpty(engine) 的调用，以此来判断所有测试是否都已经运行完毕。当这一条件满足时，会确保运行的总测试数量等于成功的测试总数，然后终止应用程序，根据结果返回 0(代表成功)或 1(代表失败)。
 
-这些位于 gol-tests.cpp 中的测试本身，允许我们对 Dear ImGui 的交互进行脚本化控制；而且由于 Dear ImGui 与 SDL 2 进行了对接，它还能模拟鼠标移动和点击，让我们的应用程序做出相应的响应。为了实现这一点，我们需要对 main.cpp 中的输入处理做一个小小的改动：我们需要切换为直接使用 Dear ImGui，而不是直接调用 SDL 2。
+这些位于 gol-tests.cpp 中的测试本身，允许对 Dear ImGui 的交互进行脚本化控制；而且由于 Dear ImGui 与 SDL 2 进行了对接，还能模拟鼠标移动和点击，让应用做出相应的响应。为了实现这一点，需要对 main.cpp 中的输入处理做一个小小的改动：需要切换为直接使用 Dear ImGui，而不是直接调用 SDL 2。
 
-举个例子，原本检查鼠标左键是否被点击的代码会从下面这样：
+举个例子，原本检查鼠标左键是否点击的代码会从下面这样：
 
 \begin{cpp}
 if (current_event.type == SDL_MOUSEBUTTONDOWN) {
@@ -134,7 +134,7 @@ if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
   ...
 \end{cpp}
 
-随后，在 RegisterGolTests 函数内部，我们就可以编写一个完整的端到端(end-to-end)测试，用来移动鼠标、执行点击操作，并检查“生命游戏”棋盘的状态：
+随后，在 RegisterGolTests 函数内部，就可以编写一个完整的端到端测试，用来移动鼠标、执行点击操作，并检查“生命游戏”棋盘的状态：
 
 \begin{cpp}
 t = IM_REGISTER_TEST(e, "gol-tests", "Click board");
@@ -151,15 +151,15 @@ t->TestFunc = [](ImGuiTestContext* ctx) {
 };
 \end{cpp}
 
-其实没必要去理解每一行代码，但最关键的一点是：我们现在可以像真实用户一样来测试我们的应用程序了。这对于那些我们想要覆盖的、极其棘手的测试用例来说，简直是无价之宝。
+其实没必要去理解每一行代码，但最关键的一点是：现在可以像真实用户一样来测试我们的应用程序了。这对于那些我们想要覆盖的、极其棘手的测试用例来说，简直是无价之宝。
 
-另外顺便提一句，Dear ImGui Test Engine 还提供了一个交互式的 UI 界面选项，可以让你有选择地运行特定测试并查看它们的输出结果。如果想启用这个功能，并且阻止测试被自动排队执行，只需要在配置项目时传入 \verb|-D MC_GOL_APP_INTERACTIVE_TESTING=ON| 即可。
+另外顺便提一句，Dear ImGui Test Engine 还提供了一个交互式的 UI 界面选项，可以有选择地运行特定测试并查看输出结果。如果想启用这个功能，并且阻止测试自动排队执行，只需要在配置项目时传入 \verb|-D MC_GOL_APP_INTERACTIVE_TESTING=ON| 即可。
 
-此外，我们还添加了一个名为 multi-ninja-testinteractive 的 CMake 预设，里面已经启用了这项设置(完整的实现细节请参见 ch9/part-3/app/main.cpp)。
+此外，还添加了一个名为 multi-ninja-testinteractive 的 CMake 预设，里面已经启用了这项设置(完整的实现细节请参见 ch9/part-3/app/main.cpp)。
 
 \mySubsubsection{9.4.3}{将端到端测试整合进 CTest}
 
-回到我们应用程序的 CMakeLists.txt 文件，我们现在可以看看如何将前面提到的测试应用与 CTest 进行集成了。除了必须要调用 include(CTest) 之外，剩下的只需要用到那个大家都很熟悉的 add\_test 命令：
+回到应用的 CMakeLists.txt 文件，现在可以看看如何将前面提到的测试应用与 CTest 进行集成了。除了必须要调用 include(CTest) 之外，剩下的只需要用到那个大家都很熟悉的 add\_test 命令：
 
 \begin{cmake}
 add_test(
@@ -168,9 +168,9 @@ add_test(
   WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 \end{cmake}
 
-这和我们本章早些时候用 CTest 注册库测试时看到的 add\_test 命令几乎一模一样，只不过这次我们多传了一个参数 WORKING\_DIRECTORY。我们将它设置为 CMAKE\_SOURCE\_DIR，以确保应用程序使用 CMake 的根目录，这样我们的着色器文件就能在预期的相对路径下被找到了。
+这和本章早些时候用 CTest 注册库测试时看到的 add\_test 命令几乎一模一样，只不过这次我们多传了一个参数 WORKING\_DIRECTORY。我们将它设置为 CMAKE\_SOURCE\_DIR，以确保应用程序使用 CMake 的根目录，这样着色器文件就能在预期的相对路径下找到。
 
-另一种方案是把编译好的着色器文件(位于 app/shader/build)复制到与编译好的测试应用程序相同的文件夹里，然后把 WORKING\_DIRECTORY 设置为 \verb|${CMAKE_BINARY_DIR}/$<CONFIG>|(这种方法对单配置和多配置的生成器都能正常工作，因为在单配置生成器的情况下，\$<CONFIG> 会被解析为一个空字符串)。
+另一种方案是把编译好的着色器文件(位于 app/shader/build)复制到与编译好的测试应用程序相同的文件夹里，然后把 WORKING\_DIRECTORY 设置为 \verb|${CMAKE_BINARY_DIR}/$<CONFIG>|。这种方法对单配置和多配置的生成器都能正常工作，因为在单配置生成器的情况下，\$<CONFIG> 会解析为一个空字符串。
 
 只要一切都正确编译并注册好了，剩下的就只是运行测试应用程序了。你可以从 ch9/part-3/app 文件夹执行以下命令来实现：
 
@@ -180,7 +180,7 @@ cmake --build build/multi-ninja-super-test
 ctest --test-dir build/multi-ninja-super-test -C Debug
 \end{shell}
 
-在结束本节之前，还值得一提的是，我们可以通过在 CMakePresets.json 文件中添加对测试预设(test presets)的支持来进一步优化它。我们可以添加一个名为 "testPresets" 的键，以及类似下面这样的 JSON 对象：
+结束本节之前，还值得一提的是，我们可以通过 CMakePresets.json 文件中添加对测试预设的支持来进一步优化。我们可以添加一个名为 "testPresets" 的键，以及类似下面这样的 JSON 对象：
 
 \begin{json}
 {
@@ -190,7 +190,7 @@ ctest --test-dir build/multi-ninja-super-test -C Debug
 }
 \end{json}
 
-接着，我们只需在配置并构建完成后，运行 \verb|ctest --preset multi-ninja-super-test| 来启动测试即可(这样可以保存许多原本需要在命令行中传递给 ctest 的配置选项)。欲了解 testPresets 提供的各种选项的详细信息，请参阅 \url{https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html#test-preset} 。
+接着，只需在配置并构建完成后，运行 \verb|ctest --preset multi-ninja-super-test| 来启动测试即可。这样可以保存许多原本需要在命令行中传递给 ctest 的配置选项。欲了解 testPresets 提供的各种选项的详细信息，请参阅 \url{https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html#test-preset} 。
 
 最后一步是为前面的所有代码包含一个 CMake 工作流预设，这让我们能够通过以下命令来配置、构建并测试所有内容：
 

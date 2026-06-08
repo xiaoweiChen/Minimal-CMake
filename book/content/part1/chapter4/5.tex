@@ -1,9 +1,11 @@
 
-在结束本章之前，让我们介绍一些小的更新，以确保我们的库在不同平台上具有一致性。我们可以使用熟悉的 set\_target\_properties 命令，将这些设置仅应用于我们的库。
+让我们继续介绍一些小的更新，以确保库在不同平台上具有一致性。可以使用熟悉的 set\_target\_properties 命令，将这些设置仅应用于库。
 
-前两个相关属性是 C\_VISIBILITY\_PRESET 和 VISIBILITY\_INLINES\_HIDDEN。我们将 C\_VISIBILITY\_PRESET 设置为 hidden，并将 VISIBILITY\_INLINES\_HIDDEN 设置为 ON。这确保了 Windows 上的 Visual Studio 编译器(MSVC)与 macOS/Linux 上的 Clang/GCC 编译器在符号可见性行为上保持一致。这样一来，默认情况下，除非符号被显式地使用 MC\_GOL\_EXPORT 进行标注，否则它们将保持隐藏状态。这有助于防止平台之间的不兼容问题。
+前两个相关属性是 C\_VISIBILITY\_PRESET 和 VISIBILITY\_INLINES\_HIDDEN。
 
-启用这些设置后，如果我们在 macOS 或 Linux 上通过正常执行 cmake -B build 重新生成导出头文件，将会看到如下内容：
+我们将 C\_VISIBILITY\_PRESET 设置为 hidden，并将 VISIBILITY\_INLINES\_HIDDEN 设置为 ON。这确保了 Windows 上的 Visual Studio 编译器(MSVC)与 macOS/Linux 上的 Clang/GCC 编译器在符号可见性行为上保持一致。这样一来，默认情况下，除非符号显式地使用 MC\_GOL\_EXPORT 进行标注，否则将保持隐藏状态。这有助于防止平台之间的不兼容问题。
+
+启用这些设置后，如果在 macOS 或 Linux 上通过正常执行 cmake -B build 重新生成导出头文件，将会看到如下内容：
 
 \begin{cpp}
 # ifdef mc_gol_EXPORTS
@@ -29,13 +31,13 @@ __attribute__((visibility("default")))
 # endif
 \end{cpp}
 
-启用这些设置后，如果我们尝试在 macOS 或 Linux 上使用一个未被显式导出的符号(类型或函数)，就会收到链接器错误，这与在 Windows 上的表现一致。对于跨平台库的开发，建议尽可能保持各平台行为的一致性。此外，默认不自动导出所有符号还有助于减小导出符号表的大小以及整体二进制文件的体积，这也是推荐做法的重要原因。
+启用这些设置后，如果尝试在 macOS 或 Linux 上使用一个未被显式导出的符号(类型或函数)，就会收到链接器错误，这与在 Windows 上的表现一致。对于跨平台库的开发，建议尽可能保持各平台行为的一致性。此外，默认不自动导出所有符号，还有助于减小导出符号表的大小，以及整体二进制文件的体积。
 
 接下来的两个属性是 C\_STANDARD\_REQUIRED 和 C\_EXTENSIONS。我们将 C\_STANDARD\_REQUIRED 设置为 ON，并将 C\_EXTENSIONS 设置为 OFF。
 
-将 C\_STANDARD\_REQUIRED 设为 ON 可确保编译器严格支持我们在 target\_compile\_features 中通过 c\_std\_17 指定的最低 C 语言标准版本。虽然也可以通过 set\_target\_properties 配合 C\_STANDARD 17 来设定语言版本，但相比之下 target\_compile\_features 的语义更清晰，因此本书更推荐使用该方式。
+将 C\_STANDARD\_REQUIRED 设为 ON 可确保编译器严格支持在 target\_compile\_features 中通过 c\_std\_17 指定的最低 C 语言标准版本。虽然也可以通过 set\_target\_properties 配合 C\_STANDARD 17 来设定语言版本，但相比之下 target\_compile\_features 的语义更清晰。
 
-将 C\_EXTENSIONS 设为 OFF 则是为了避免无意中使用了由特定编译器厂商引入、但未纳入 C 标准(若使用 CXX\_EXTENSIONS 则为 C++ 标准)的语言扩展特性。这一设置有助于强制代码遵循跨平台规范，避免依赖仅存在于某一编译器或平台上的非标准功能。如果你只针对单一平台或编译器进行开发，这一点的重要性相对较低，但仍建议养成此良好习惯。尤其当未来需要将代码移植到其他平台时，若不依赖特定编译器扩展，迁移过程将会轻松许多。
+将 C\_EXTENSIONS 设为 OFF 则是为了避免，无意中使用了由特定编译器厂商引入、但未纳入 C 标准(若使用 CXX\_EXTENSIONS 则为 C++ 标准)的语言扩展特性。这一设置有助于强制代码遵循跨平台规范，避免依赖仅存在于某一编译器或平台上的非标准功能。如果只针对单一平台或编译器进行开发，这一点的重要性相对较低，但仍建议养成此良好习惯。尤其当未来需要将代码移植到其他平台时，若不依赖特定编译器扩展，迁移过程将会轻松许多。
 
 最终的完整表达式如下所示：
 
@@ -48,9 +50,9 @@ set_target_properties(
              C_EXTENSIONS OFF)
 \end{cmake}
 
-作为额外的保障措施，当我们不以共享库形式构建 mc-gol 时，还会添加 MC\_GOL\_STATIC\_DEFINE 宏定义(同样，在当前场景下这并非严格必需，但这是一种简单有效的防御性措施，可避免将来因 mc\_gol\_export.h 的状态变化而引发潜在的链接问题)。
+作为保障措施，当不以共享库形式构建 mc-gol 时，还会添加 MC\_GOL\_STATIC\_DEFINE 宏定义(同样，在当前场景下这并非严格必需，但这是一种简单有效的防御性措施，可避免将来因 mc\_gol\_export.h 的状态变化而引发潜在的链接问题)。
 
 如需集中查看所有相关配置，请访问 \url{https://github.com/PacktPublishing/Minimal-CMake} ，并查阅 ch4/part-5/lib/gol/CMakeLists.txt 文件。
 
-至此，我们对“生命游戏”库的所有修改就全部完成了！在进入下一章之前，还有一个重要主题需要讨论。
+至此，我们对“生命游戏”库的所有修改就全部完成了！
 

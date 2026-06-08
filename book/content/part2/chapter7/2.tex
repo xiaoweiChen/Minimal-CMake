@@ -1,25 +1,25 @@
 
 在为库添加安装支持时，一切都围绕着 install 命令展开。正是通过这个命令，我们告诉 CMake 需要安装哪些内容，以及文件的相对布局结构是怎样的。
 
-好消息是，我们在现有的 CMakeLists.txt 文件中几乎不需要做什么改动，大多数情况下也不需要增加太多内容。不过，我们要添加的那些代码乍一看可能会有点让人摸不着头脑，而在这里我们会试着为大家揭开它的神秘面纱。
+好消息是，我们在现有的 CMakeLists.txt 文件中几乎不需要做什么改动，大多数情况下也不需要增加太多内容。不过，要添加的那些代码乍一看可能会有点让人摸不着头脑，而在这里会试着为大家揭开它的神秘面纱。
 
-和前面的章节一样，我们将通过一个具体的例子来演示，看看如何为我们现有的最简单的库之一  ---  mc-array 添加安装支持。这是一个静态库，提供了对 C 语言中可调整大小数组的支持(非常类似于 C++ 中的 std::vector)。在我们的“生命游戏”应用程序中一直都有用到它，这是一个特别实用的工具库。
+和前面的章节一样，将通过一个具体的例子来演示，看看如何为现有的最简单的库  ---  mc-array 添加安装支持。这是一个静态库，提供了对 C 语言中可调整大小数组的支持(非常类似于 C++ 中的 std::vector)。在“生命游戏”应用中一直都有用到，这是一个特别实用的工具库。
 
-我们先来看看 ch7/part-1/lib/array/CMakeLists.txt 这个文件。第一个改动是，我们现在通过在 add\_library 命令中显式提供 STATIC 参数，将该库明确指定为静态库：
+我们先来看看 ch7/part-1/lib/array/CMakeLists.txt 这个文件。第一个改动是，现在通过在 add\_library 命令中显式提供 STATIC 参数，将该库明确指定为静态库：
 
 \begin{cmake}
 add_library(${PROJECT_NAME} STATIC)
 \end{cmake}
 
-就我们目前的情况而言，这样做是合理的。因为我们并没有为这个库提供任何类型的共享接口(不像我们在第4章中处理 mc-gol 时那样)，而且我们也不会为动态库提供安装支持(稍后在为 mc-gol 库添加安装支持时，我们会探讨这两者的区别)。其实我们本可以在一开始就加上 STATIC 参数，但像这样随着时间逐步改进代码，也绝对是一件好事。
+就目前的情况而言，这样做是合理的。因为并没有为这个库提供任何类型的共享接口，而且也不会为动态库提供安装支持。其实可以在一开始就加上 STATIC 参数，但像这样随着时间逐步改进代码，也绝对是一件好事。
 
-接下来，我们将引入一个之前没接触过的 CMake 模块，叫做 GNUInstallDirs。
+接下来，将引入一个之前没接触过的 CMake 模块，叫做 GNUInstallDirs。
 
 \begin{cmake}
 include(GNUInstallDirs)
 \end{cmake}
 
-GNUInstallDirs 模块为标准安装目录提供了变量。尽管名称中提到了 GNU(一个递归缩写，意为“GNU 并非 Unix”)，但这些路径在 Linux、macOS 和 Windows 上都会扩展为标准的安装目录，因此该模块绝非仅限于 Unix/Linux。这个命名有些不太恰当，但对于我们来说，只需要关心 GNUInstallDirs 提供的变量能在我们使用的任何平台上提供一个良好的标准目录结构即可。若要了解更多关于 GNUInstallDirs 的信息，请参考 \url{https://cmake.org/cmake/help/latest/module/GNUInstallDirs.html}。
+GNUInstallDirs 模块为标准安装目录提供了变量。尽管名称中提到了 GNU(一个递归缩写，意为“GNU 并非 Unix”)，但这些路径在 Linux、macOS 和 Windows 上都会扩展为标准的安装目录，该模块绝非仅限于 Unix/Linux。这个命名有些不太恰当，但对于我们来说，只需要关心 GNUInstallDirs 提供的变量能在我们使用的任何平台上提供一个良好的标准目录结构即可。若要了解更多关于 GNUInstallDirs 的信息，请参考 \url{https://cmake.org/cmake/help/latest/module/GNUInstallDirs.html}。
 
 下一个微小的改动是更新 target\_include\_directories 命令，以同时处理常规构建(BUILD\_LOCAL\_INTERFACE)和使用库的已安装版本(INSTALL\_INTERFACE)时 .h 文件的位置。
 
@@ -31,9 +31,9 @@ target_include_directories(
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 \end{cmake}
 
-在构建该库或将其用作构建依赖项(例如通过 FetchContent 引入)时，第一个生成器表达式 BUILD\_LOCAL\_INTERFACE 会判定为真(true)，因此系统会使用 \verb|${CMAKE_CURRENT_SOURCE_DIR}/include|。
+构建该库或将其用作构建依赖项(例如通过 FetchContent 引入)时，第一个生成器表达式 BUILD\_LOCAL\_INTERFACE 会判定为真(true)，系统会使用 \verb|${CMAKE_CURRENT_SOURCE_DIR}/include|。
 
-而在我们的库被安装的情况下，头文件(.h files)的相对位置可能与常规构建时不同，因此我们可以提供一个相对于安装后的 include 目录的、略有不同的路径。\verb|${CMAKE_INSTALL_INCLUDEDIR}| 是由 GNUInstallDirs 提供的变量，稍后我们在执行安装命令将 .h 文件复制(安装)到安装文件夹时就会用到它。此外，也可以为 \$<INSTALL\_INTERFACE> 使用相对路径，该路径将会基于安装前缀(install prefix)的根目录进行解析。
+而在库安装的情况下，头文件(.h files)的相对位置可能与常规构建时不同，因此可以提供一个相对于安装后的 include 目录的、略有不同的路径。\verb|${CMAKE_INSTALL_INCLUDEDIR}| 是由 GNUInstallDirs 提供的变量，稍后在执行安装命令将 .h 文件复制(安装)到安装文件夹时就会用到它。此外，也可以为 \$<INSTALL\_INTERFACE> 使用相对路径，该路径将会基于安装前缀(install prefix)的根目录进行解析。
 
 \begin{cmake}
 $<INSTALL_INTERFACE:include>
@@ -41,7 +41,7 @@ $<INSTALL_INTERFACE:include>
 
 不过，在这里使用 \verb|${CMAKE_INSTALL_INCLUDEDIR}| 变量，能让 target\_include\_directories 命令和后续的安装(install)命令之间的关系显得更加清晰明了。
 
-为了更加稳妥起见，我们还为构建目标添加了 DEBUG\_POSTFIX 属性，以确保库的 Debug(调试)版本和 Release(发布)版本可以安装在同一个目录下，而不会互相覆盖：
+为了更加稳妥起见，还为构建目标添加了 DEBUG\_POSTFIX 属性，以确保库的 Debug(调试)版本和 Release(发布)版本可以安装在同一个目录下，而不会互相覆盖：
 
 \begin{cmake}
 set_target_properties(${PROJECT_NAME} PROPERTIES DEBUG_POSTFIX "d")
@@ -49,17 +49,17 @@ set_target_properties(${PROJECT_NAME} PROPERTIES DEBUG_POSTFIX "d")
 
 以 mc-array 为例，当分别构建 Debug(调试)和 Release(发布)版本时，在 macOS 和 Linux 系统上我们会得到 libmcarrayd.a 和 libmc-array.a，而在 Windows 系统上则会生成 mc-arrayd.lib 和 mc-array.lib。
 
-这样一来，我们就具备了开始添加安装命令所需的一切条件。
+这样一来，就具备了开始添加安装命令所需的一切条件。
 
 \mySubsubsection{7.2.1}{CMake install 命令}
 
-CMake 的 install 命令功能极其强大，但初次接触时可能会觉得难以理解。需要重点了解的一点是：传递给它的参数不同，install 的功能也会千差万别。对于熟悉 C++ 的人来说，你可以把 install 的实现方式想象成一种“函数重载”(即多个同名函数拥有不同的参数，并提供各自独特的实现)。如今，业界的普遍共识是应当谨慎使用这种应用程序接口(API)设计，因为它可能会导致复杂度增加并引发一些意想不到的行为。当然，这种设计也有其好处(比如需要记住的函数名更少)，但也让掌握这些函数的用法变得更具挑战性。
+CMake 的 install 命令功能极其强大，但初次接触时可能会觉得难以理解。需要重点了解的一点是：传递给它的参数不同，install 的功能也会千差万别。对于熟悉 C++ 的人来说，可以把 install 的实现方式想象成一种“函数重载”。如今，业界的普遍共识是应当谨慎使用这种应用程序接口(API)设计，可能会导致复杂度增加并引发一些意想不到的行为。当然，这种设计也有其好处，但也让掌握这些函数的用法变得更具挑战性。
 
-另外还有一点需要记住，传递给 install 的参数是具有上下文依赖性的(也就是说它们的顺序或位置非常重要)，这也很容易让人感到困惑。带着这些认知，我们来看一个具体的例子。
+另外还有一点需要记住，传递给 install 的参数具有上下文依赖性，这也很容易让人感到困惑。带着这些认知，来看一个具体的例子。
 
-传递给 install 的第一个参数决定了将执行哪种类型的安装命令；这些类型被称为规则(rules)。对于我们目前的用途来说，一开始只需要关注三个规则即可：TARGETS、EXPORT 和 DIRECTORY。这个规则本质上定义了 install 命令具体要处理什么内容。
+传递给 install 的第一个参数决定了将执行哪种类型的安装命令；这些类型称为规则(rules)。对于我们目前的用途来说，开始只需要关注三个规则即可：TARGETS、EXPORT 和 DIRECTORY。这个规则本质上定义了 install 命令具体要处理什么内容。
 
-让我们来看看 CMakeLists.txt 文件中的第一个 install 命令：
+来看看 CMakeLists.txt 文件中的第一个 install 命令：
 
 \begin{cmake}
 install(
@@ -68,9 +68,9 @@ install(
   ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
 \end{cmake}
 
-这条命令的作用是将我们库的构建产物安装到指定位置。具体来说，在 macOS/Linux 系统上是 libmc-array.a，在 Windows 系统上则是 mc-array.lib，它们都会被安装到我们使用 CMAKE\_INSTALL\_PREFIX 选定的安装路径下的 lib 文件夹中(如果没有提供该路径，则会安装到默认的系统位置)。
+这条命令的作用是将我们库的构建产物安装到指定位置。具体来说，在 macOS/Linux 系统上是 libmc-array.a，在 Windows 系统上则是 mc-array.lib，都会安装到使用 CMAKE\_INSTALL\_PREFIX 选定的安装路径下的 lib 文件夹中。
 
-第一个参数 TARGETS 指的是我们要安装的构建目标。在我们的例子中，就是之前在 CMakeLists.txt 文件里通过 add\_library 命令创建的那个库。由于这是一个小型库，我们直接复用了项目名称作为目标名称；但如果我们当时选了别的名字，这里就需要引用那个名字。下面是一个展示这种情况的例子：
+第一个参数 TARGETS 指的是要安装的构建目标。在例子中，就是之前在 CMakeLists.txt 文件里通过 add\_library 命令创建的那个库。由于这是一个小型库，直接复用了项目名称作为目标名称；但如果当时选了别的名字，这里就需要引用那个名字。下面是一个展示这种情况的例子：
 
 \begin{cmake}
 add_library(dynamic-array STATIC)
@@ -80,20 +80,20 @@ install(
   ...
 \end{cmake}
 
-关于如何使用与项目名称不同的库(目标)名称，可以参见 ch7/part-2/lib/array/CMakeLists.txt 中的示例。在本章的剩余部分，我们将沿用这种方法，以便更好地区分项目/包与其中的单个目标/库。
+关于如何使用与项目名称不同的库(目标)名称，可以参见 ch7/part-2/lib/array/CMakeLists.txt 中的示例。本章的剩余部分，将沿用这种方法，以便更好地区分项目/包与其中的单个目标/库。
 
-我们传递给第一个 install 命令的第二个参数是 EXPORT \$\{PROJECT\_NAME\}-config。这里的“导出”意味着让其他项目可以使用这些目标(通常是通过 find\_package 来实现)。通过添加这一行，我们是在告知 CMake：我们希望导出这个目标，并将其关联到一个以我们项目名称命名的配置文件(即 \$\{PROJECT\_NAME\}-config，在我们的例子中会扩展为 mc-array-config)。这一步并不会直接创建导出文件，但它允许我们在稍后的 install 命令中引用该导出项，从而生成一个 <project-name>-config.cmake 文件(当然，我们也可以选用 \$\{PROJECT\_NAME\}Config 这种命名方式，让 CMake 为我们生成一个 <ProjectName>Config.cmake 文件)。
+我们传递给第一个 install 命令的第二个参数是 EXPORT \$\{PROJECT\_NAME\}-config。这里的“导出”意味着让其他项目可以使用这些目标(通常是通过 find\_package 来实现)。通过添加这一行，我们是在告知 CMake：希望导出这个目标，并将其关联到一个以项目名称命名的配置文件(即 \$\{PROJECT\_NAME\}-config，在例子中会扩展为 mc-array-config)。这一步并不会直接创建导出文件，但它允许在稍后的 install 命令中引用该导出项，从而生成一个 <project-name>-config.cmake 文件。当然，我们也可以选用 \$\{PROJECT\_NAME\}Config 这种命名方式，让 CMake 为我们生成一个 <ProjectName>Config.cmake 文件。
 
-最后一个参数是 ARCHIVE DESTINATION \$\{CMAKE\_INSTALL\_LIBDIR\}。这告诉 CMake 我们希望将静态库的 .a / .lib 文件安装到哪个位置。严格来说这并不是必须的，因为 CMake 会自行选择一个默认的系统路径，但明确指定并使用由 GNUInstallDirs 提供的便捷变量 CMAKE\_INSTALL\_LIBDIR，会让我们的 CMakeLists.txt 文件更具自说明性。\$\{CMAKE\_INSTALL\_LIBDIR\} 极大概率只会扩展为 lib，不过采用这种做法确实提供了一个自定义接口，如果用户出于某种原因想要覆盖库的安装目录，就可以利用这一点。
+最后一个参数是 ARCHIVE DESTINATION \$\{CMAKE\_INSTALL\_LIBDIR\}。这告诉 CMake 我们希望将静态库的 .a / .lib 文件安装到哪个位置。严格来说这并不是必须的，CMake 会自行选择一个默认的系统路径，但明确指定并使用由 GNUInstallDirs 提供的便捷变量 CMAKE\_INSTALL\_LIBDIR，会让 CMakeLists.txt 文件更具自说明性。\$\{CMAKE\_INSTALL\_LIBDIR\} 极大概率只会扩展为 lib，不过采用这种做法确实提供了一个自定义接口，如果用户出于某种原因想要覆盖库的安装目录，就可以利用这一点。
 
-只要将上述的 install 命令添加到我们的 CMakeLists.txt 文件中，然后从 ch7/part-1/lib/array 目录下运行以下命令：
+只要将上述的 install 命令添加到 CMakeLists.txt 文件中，然后从 ch7/part-1/lib/array 目录下运行以下命令：
 
 \begin{shell}
 cmake -B build -G "Ninja Multi-Config" -DCMAKE_INSTALL_PREFIX=install
 cmake --build build --target install
 \end{shell}
 
-我们会看到如下的输出：
+会看到如下的输出：
 
 \begin{shell}
 [2/3] Install the project...
@@ -101,9 +101,9 @@ cmake --build build --target install
 -- Installing: .../array/install/lib/libmc-arrayd.a
 \end{shell}
 
-(补充说明一下，ch7/part-1/lib/array/CMakeLists.txt 里其实已经包含了一个完整的安装示例，但如果你想亲自看看每条命令到底会安装什么、不会安装什么，可以随意把后面的 install 命令先注释掉。)
+ch7/part-1/lib/array/CMakeLists.txt 里其实已经包含了一个完整的安装示例，但如果你想亲自看看每条命令到底会安装什么、不会安装什么，可以随意把后面的 install 命令先注释掉。
 
-这算是个不错的开始，但目前的信息还不足以让 CMake 找到并使用我们的库。现在既然我们的库文件已经安装好了，并且导出目标(export target)也已经创建完毕，我们就可以来看看下一条 install 命令了：
+这算是个不错的开始，但目前的信息还不足以让 CMake 找到并使用我们的库。现在既然库文件已经安装好了，并且导出目标(export target)也已经创建完毕，我们就可以来看看下一条 install 命令了：
 
 \begin{cmake}
 install(
@@ -112,27 +112,27 @@ install(
   NAMESPACE minimal-cmake::)
 \end{cmake}
 
-这条 install 命令使用的是 EXPORT 规则。它的第一个参数 EXPORT \$\{PROJECT\_NAME\}-config，将这条命令与之前引入 \$\{PROJECT\_NAME\}-config 导出的那条 install(TARGETS) 命令关联了起来。这条命令的作用是创建并安装导出文件本身(也就是 mc-array-config.cmake 文件)，并确保它最终被放入我们的安装文件夹中。
+这条 install 命令使用的是 EXPORT 规则。第一个参数 EXPORT \$\{PROJECT\_NAME\}-config，将这条命令与之前引入 \$\{PROJECT\_NAME\}-config 导出的那条 install(TARGETS) 命令关联了起来。这条命令的作用是创建并安装导出文件本身(也就是 mc-array-config.cmake 文件)，并确保它最终被放入我们的安装文件夹中。
 
-我们需要明确指定这个文件应该被安装到哪个位置。如果我们不这样做，就会看到如下的错误提示：
+需要明确指定这个文件应该被安装到哪个位置。如果不这样做，就会看到如下的错误提示：
 
 \begin{shell}
 install EXPORT given no DESTINATION!
 \end{shell}
 
-这一点是通过 DESTINATION 参数来实现的。我们再次借助了 GNUInstallDirs 模块中的变量 CMAKE\_INSTALL\_LIBDIR，并在其后指定了一个名为 cmake 的文件夹以及我们的项目名称。CMake 知道去这个位置进行搜索。如果你愿意的话，也可以调换 \$\{PROJECT\_NAME\} 和 cmake 的顺序(这一点在将文件安装到默认系统目录时尤为重要，因为它决定了 CMake 配置文件的组织方式)：
+这一点是通过 DESTINATION 参数来实现的。再次借助了 GNUInstallDirs 模块中的变量 CMAKE\_INSTALL\_LIBDIR，并在其后指定了一个名为 cmake 的文件夹以及项目名称。CMake 知道去这个位置进行搜索，也可以调换 \$\{PROJECT\_NAME\} 和 cmake 的顺序。这一点在将文件安装到默认系统目录时尤为重要，决定了 CMake 配置文件的组织方式：
 
 \begin{cmake}
 DESTINATION ${CMAKE_INSTALL_LIBDIR}/${PROJECT_NAME}/cmake
 \end{cmake}
 
-EXPORT 安装命令的最后一个参数是 NAMESPACE。它会为要导出的目标添加一个前缀，从而降低与其他库发生命名冲突的概率。这也是 CMake 项目中用来区分导入目标(imported targets)和普通目标的通用惯例(我们在第6章中已经稍微提到过这一点)。
+EXPORT 安装命令的最后一个参数是 NAMESPACE，会为要导出的目标添加一个前缀，从而降低与其他库发生命名冲突的概率。这也是 CMake 项目中用来区分导入目标和普通目标的通用惯例。
 
 \begin{cmake}
 NAMESPACE minimal-cmake::
 \end{cmake}
 
-如果我们现在重复之前的命令(或者再次直接运行 cmake -{}-build build -{}-target install)，就会看到新生成的配置文件被创建并安装好了：
+如果现在重复之前的命令(或者再次直接运行 cmake -{}-build build -{}-target install)，就会看到新生成的配置文件被创建并安装好了：
 
 \begin{shell}
 [2/3] Install the project...
@@ -142,7 +142,7 @@ NAMESPACE minimal-cmake::
 -- Installing: .../array/install/lib/cmake/mc-array/mc-array-configdebug.cmake
 \end{shell}
 
-请注意，我们会得到两个配置文件：一个是通用的公共文件，另一个则专门针对我们构建的特定配置(默认情况下会是 Debug 调试版)。如果在构建时传入 -{}-config Release 参数，就会相应地生成一个 mc-array-config-release.cmake 文件：
+请注意，我们会得到两个配置文件：一个是通用的公共文件，另一个则专门针对构建的特定配置(默认情况下会是 Debug 调试版)。如果在构建时传入 -{}-config Release 参数，就会相应地生成一个 mc-array-config-release.cmake 文件：
 
 \begin{shell}
 cmake --build build --target install --config Release
@@ -155,9 +155,9 @@ cmake --build build --target install --config Release
 -- Installing: .../array/install/lib/cmake/mc-array/mc-array-configrelease.cmake
 \end{shell}
 
-在继续往下讲之前，我们可以先花点时间简单打开 mc-array-config.cmake 以及 mc-array-config-debug.cmake / mc-array-config-release.cmake 这些文件，看看它们内部到底是如何运作的。
+继续往下讲之前，可以先花点时间简单打开 mc-array-config.cmake 以及 mc-array-config-debug.cmake / mc-array-config-release.cmake 这些文件，看看内部到底是如何运作的。
 
-虽然里面包含大量自动生成的代码(我们完全可以放心忽略)，但真正需要关注的核心行如下：
+虽然，里面包含大量自动生成的代码(完全可以放心忽略)，但真正需要关注的核心行如下：
 
 \begin{cmake}
 add_library(minimal-cmake::mc-array STATIC IMPORTED)
@@ -165,7 +165,7 @@ set_target_properties(minimal-cmake::mc-array PROPERTIES
   INTERFACE_INCLUDE_DIRECTORIES "${_IMPORT_PREFIX}/include")
 \end{cmake}
 
-CMake 正在为我们创建一个导入目标(imported target)(因为 mc-array 已经被构建好了)，随后会在该目标上设置属性，以指明去哪里寻找它的头文件。接着，它会遍历不同的构建配置文件，并在每一个文件中根据具体的配置，为该导入目标设置更多的属性：
+CMake 正在为创建一个导入目标(imported target)(因为 mc-array 已经构建好了)，随后会在该目标上设置属性，以指明去哪里寻找它的头文件。接着，会遍历不同的构建配置文件，并在每一个文件中根据具体的配置，为该导入目标设置更多的属性：
 
 \begin{cmake}
 set_property(TARGET minimal-cmake::mc-array APPEND PROPERTY IMPORTED_CONFIGURATIONS DEBUG)
@@ -176,7 +176,7 @@ set_target_properties(minimal-cmake::mc-array PROPERTIES
 
 这行代码会告知 CMake 去哪里寻找库文件，以及对应的构建类型(或配置)是什么。
 
-虽然平时很少需要去深究这些文件的内部细节，但大致了解它们的工作原理，对于排查“找不到文件”这类问题会有极大的帮助。同时，我们也能体会到这其中并没有什么“魔法”在作祟；CMake 只是自动生成了许多原本需要我们手动编写的命令(而且它生成的效果很可能比我们自己写的还要好)。
+虽然平时很少需要去深究这些文件的内部细节，但大致了解它们的工作原理，对于排查“找不到文件”这类问题会有极大的帮助。同时，也能体会到这其中并没有什么“魔法”；CMake 只是自动生成了许多原本需要手动编写的命令(而且它生成的效果很可能比我们自己写的还要好)。
 
 最后一条(谢天谢地也是最简单的)install 命令涉及的是 DIRECTORY 规则：
 
@@ -185,11 +185,11 @@ install(DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/include/minimal-cmake/
   DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/minimal-cmake)
 \end{cmake}
 
-在这个安装步骤中，我们只是简单地将一个目录的内容复制到另一个目录(在本例中就是 include 目录)。
+这个安装步骤中，只是简单地将一个目录的内容复制到另一个目录(在本例中就是 include 目录)。
 
-我们使用 CMAKE\_CURRENT\_LIST\_DIR 来获取当前所在的 CMakeLists.txt 文件的绝对路径，然后从该路径出发引用源码目录中的头文件。至于目标位置(DESTINATION)，我们使用了 CMAKE\_INSTALL\_INCLUDEDIR(这个变量你应该很眼熟，之前在调用 target\_include\_directories 并配合 INSTALL\_INTERFACE 生成器表达式时我们就用过它)。这会将我们的头文件安装到 include/minimal-cmake 目录下(按照惯例，CMAKE\_INSTALL\_INCLUDEDIR 会展开为 include)。
+我们使用 CMAKE\_CURRENT\_LIST\_DIR 来获取当前所在的 CMakeLists.txt 文件的绝对路径，然后从该路径出发引用源码目录中的头文件。至于目标位置(DESTINATION)，使用了 CMAKE\_INSTALL\_INCLUDEDIR。这会将我们的头文件安装到 include/minimal-cmake 目录下(按照惯例，CMAKE\_INSTALL\_INCLUDEDIR 会展开为 include)。
 
-如果我们再次运行 cmake -{}-build build -{}-target install，就会看到我们的头文件已经被复制到了预期的安装位置：
+再次运行 cmake -{}-build build -{}-target install，就会看到我们的头文件已经复制到了预期的安装位置：
 
 \begin{shell}
 ...
@@ -198,10 +198,10 @@ install(DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/include/minimal-cmake/
 \end{shell}
 
 \begin{myNotice}{文件集}
-CMake 3.23 版本引入了一项名为“文件集(file sets)”的新功能，它是 target\_sources 命令的一部分。通过指定文件集，头文件可以作为 TARGET 安装命令的一部分被自动安装。本书坚持使用传统方法，但你也可以访问 \url{https://cmake.org/cmake/help/latest/command/target_sources.html#file-sets} 以了解更多关于指定文件集的信息。
+CMake 3.23 版本引入了一项名为“文件集”的新功能，它是 target\_sources 命令的一部分。通过指定文件集，头文件可以作为 TARGET 安装命令的一部分自动安装。本书坚持使用传统方法，也可以访问 \url{https://cmake.org/cmake/help/latest/command/target_sources.html#file-sets} 以了解更多关于指定文件集的信息。
 \end{myNotice}
 
-既然我们的 .h 头文件已经就位，现在我们具备了安装该库并在另一个项目中使用它所需的一切条件。
+既然 .h 头文件已经就位，现在我们具备了安装该库并在另一个项目中使用它所需的一切条件。
 
 此时的 install(安装)文件夹结构如下所示：
 
@@ -221,13 +221,13 @@ CMake 3.23 版本引入了一项名为“文件集(file sets)”的新功能，�
 
 我们已经涵盖了很多内容，所以如果有些东西还没能完全理解透彻，也不用担心。随着你越来越多地去实践，关于安装、导出和导入目标这些概念都会逐渐变得清晰起来。
 
-往好的方面看，添加安装支持仅仅用了大约 10 行代码，从整体来看这其实并不算太麻烦。在 ch7/part-2/lib/array 目录中，除了将 mc-array 目标的名称改为了 dynamic-array 之外，我们还增加了一个 CMakePreset.json 文件来设定安装目录("installDir")。你只需要运行 cmake -{}-preset default，然后再执行 cmake -{}-build build -{}-target install 就可以了。
+往好的方面看，添加安装支持仅仅用了大约 10 行代码，从整体来看这其实并不算太麻烦。在 ch7/part-2/lib/array 目录中，除了将 mc-array 目标的名称改为了 dynamic-array 之外，还增加了一个 CMakePreset.json 文件来设定安装目录("installDir")。只需要运行 cmake -{}-preset default，然后再执行 cmake -{}-build build -{}-target install 就可以了。
 
-接下来，让我们看看如何在我们的“生命游戏”应用程序中使用这个数组库吧。
+接下来，让我们看看如何在“生命游戏”应用中使用这个数组库吧。
 
 \mySubsubsection{7.2.2}{使用新安装的库}
 
-好消息是，使用我们刚刚安装好的库其实要简单得多。如果我们回头看看 ch7/part-2/app/CMakeLists.txt 这个文件，和之前在 ch6/part-4/app/CMakeLists.txt 里的例子相比，它只做了两处新增和一处删减。
+好消息是，使用我们刚安装好的库其实要简单得多。如果回头看看 ch7/part-2/app/CMakeLists.txt 这个文件，和之前在 ch6/part-4/app/CMakeLists.txt 里的例子相比，只做了两处新增和一处删减。
 
 第一处新增的内容如下：
 
@@ -237,23 +237,23 @@ find_package(mc-array CONFIG REQUIRED)
 
 这个软件包的名称(mc-array)就是我们分配给导出集(export)的名字。请注意，它和具体的目标(target)名称是不一样的，而是等同于我们分配给配置文件的那个名字(即 mc-array-config.cmake)。
 
-之前用来将 minimal-cmake-array 拉取到构建中的 FetchContent 调用已经被移除了，因为现在已经不再需要它了。除此之外唯一的改动就是更新了 target\_link\_libraries 命令，让它引用那个新的目标，并带上了我们添加的命名空间前缀：
+之前用来将 minimal-cmake-array 拉取到构建中的 FetchContent 调用已经移除了，现在已经不再需要它了。除此之外唯一的改动就是更新了 target\_link\_libraries 命令，让它引用那个新的目标，并带上了命名空间前缀：
 
 \begin{cmake}
 target_link_libraries(
   ${PROJECT_NAME} PRIVATE minimal-cmake::dynamic-array ...
 \end{cmake}
 
-在 app 文件夹的 CMakeLists.txt 文件中，我们只需要做这些改动。最后一步需要做的，是更新 CMakePresets.json 文件里存储的 CMAKE\_PREFIX\_PATH 变量，把 mc-array 的安装路径也加进去。
+在 app 文件夹的 CMakeLists.txt 文件中，只需要做这些改动。最后一步需要做的，是更新 CMakePresets.json 文件里存储的 CMAKE\_PREFIX\_PATH 变量，把 mc-array 的安装路径也加进去。
 
-虽然我们完全可以把这个库安装到和之前那些依赖项相同的文件夹里，但把它安装到一个独立的位置，并提供多个路径，在某些时候也是很有用的。如果需要提供不止一个安装路径，记得用分号把它们隔开就行：
+虽然可以把这个库安装到和之前那些依赖项相同的文件夹里，但把它安装到一个独立的位置，并提供多个路径，在某些时候也是很有用的。如果需要提供不止一个安装路径，记得用分号把它们隔开就行：
 
 \begin{cmake}
 "CMAKE_PREFIX_PATH":
   "${sourceDir}/../third-party/install;${sourceDir}/../lib/array/install"
 \end{cmake}
 
-剩下的工作就是运行我们的 CMake 预设(例如 shared-ninja)，然后构建我们想要的配置，比如：
+剩下的工作就是运行 CMake 预设(例如 shared-ninja)，然后构建想要的配置，比如：
 
 \begin{shell}
 cmake --preset shared-ninja
@@ -262,9 +262,9 @@ cmake --build build/shared-ninja --config Debug
 
 现在我们成功地在这个应用程序中使用了已安装的库。要像往常一样启动这个应用，只需在应用程序目录下运行 ./build/shared-ninja/Debug/minimal-cmake\_gameof-life\_window 即可。
 
-由于每个 part- 都是完全独立的，所以每个示例都需要像之前一样安装第三方依赖项，并且还要通过运行 compile-shader-.sh/bat 脚本来编译着色器。每一章的 README.md 文件都详细说明了构建和运行各个示例所需的命令；如果需要回顾所有必要的步骤，请随时查阅这些文件。
+由于每个 part-<n> 都是完全独立的，所以每个示例都需要像之前一样安装第三方依赖项，并且还要通过运行 compile-shader-<platform>.sh/bat 脚本来编译着色器。每一章的 README.md 文件都详细说明了构建和运行各个示例所需的命令；如果需要回顾所有必要的步骤，请随时查阅这些文件。
 
-既然我们已经成功安装了一个简单的静态库，接下来我们将探讨一个稍微复杂一点的情况：如何处理安装带有自身依赖项的库。
+既然已经成功安装了一个简单的静态库，接下来我们将探讨一个稍微复杂一点的情况：如何处理安装带有自身依赖项的库。
 
 
 

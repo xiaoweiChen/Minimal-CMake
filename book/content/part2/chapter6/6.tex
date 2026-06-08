@@ -1,16 +1,16 @@
-本章的最后一个示例，我们将引入另一个更大的依赖项。这个依赖项是一个名为 bgfx(\url{https://github.com/bkaradzic/bgfx})的图形库。bgfx 是一个跨平台渲染库，不仅支持 Windows、macOS 和 Linux，还支持 iOS、Android 以及游戏主机等多种平台。这是一个庞大的项目，编译耗时较长，因此它非常适合作为通过 ExternalProject\_Add 进行安装和使用的典型案例。
+本章的最后一个示例，将引入另一个更大的依赖项。这个依赖项是一个名为 bgfx(\url{https://github.com/bkaradzic/bgfx})的图形库。bgfx 是一个跨平台渲染库，不仅支持 Windows、macOS 和 Linux，还支持 iOS、Android 以及游戏主机等多种平台。这是一个庞大的项目，编译耗时较长，因此非常适合作为通过 ExternalProject\_Add 进行安装和使用的典型案例。
 
-由于我们依然使用 C 语言编写应用程序，所以我们必须使用 bgfx 提供的 C 接口。为此，我们需要将它作为共享库(shared library)来使用。这样做会带来一个问题：我们需要使用 bgfx 构建过程中生成的一个名为 shaderc 的工具来编译着色器，而这个工具的构建要求 bgfx 必须是静态编译的(至少在 Windows 平台上是如此)。为了解决这个问题，我们需要对 bgraph 进行两次引用：bgfx 和 bgfxt(我们添加了后缀 t 来代表 tools/工具)。我们先将库的一个版本静态编译，并确保工具被构建并安装到我们的 install/bin 目录下；然后再为我们的应用程序构建一个共享版本的库。
+由于依然使用 C 语言编写应用程序，所以必须使用 bgfx 提供的 C 接口。为此，需要将它作为共享库来使用。这样做会带来一个问题：需要使用 bgfx 构建过程中生成的一个名为 shaderc 的工具来编译着色器，而这个工具的构建要求 bgfx 必须是静态编译的(至少在 Windows 平台上是如此)。为了解决这个问题，需要对 bgraph 进行两次引用：bgfx 和 bgfxt(我们添加了后缀 t 来代表 tools/工具)。先将库的一个版本静态编译，并确保工具构建并安装到 install/bin 目录下；然后再为应用构建一个共享版本的库。
 
-ch6/part-4/third-party/CMakeLists.txt 中的设置并非完美无缺 --- 我们最终不得不将代码库克隆两次 --- 但这是一个相当简单的解决方案，而且我们只需要做一次，之后就可以将它抛在脑后。构建 bgfx 可能需要花费一些时间，因为到目前为止，它是我们使用过的最大的依赖项。使用 Ninja Multi-Config 作为生成器会有所帮助；如果你使用的是其他生成器，可以在 cmake -{}-build build 命令后加上 -{}-parallel  参数，以确保充分利用你可用的 CPU 核心数。
+ch6/part-4/third-party/CMakeLists.txt 中的设置并非完美无缺 --- 最终需要将代码库下载两次 --- 但这是一个相当简单的解决方案，而且只需要做一次。构建 bgfx 可能需要花费一些时间，它是我们使用过的最大的依赖项。使用 Ninja Multi-Config 作为生成器会有所帮助；如果使用的是其他生成器，可以在 cmake -{}-build build 命令后加上 -{}-parallel  参数，以确保充分利用可用的 CPU 核心数。
 
 \begin{myNotice}{着色器}
-着色器(Shaders)是运行在设备图形处理器(GPU)上的特殊程序。它们执行各种各样的操作，并且可以变得非常复杂，以实现各种有趣的图形效果。我们的应用程序提供了基础的着色器实现：第一个是顶点着色器(vertex shader)，负责移动/定位我们的几何图形(通常称为变换)；第二个是像素着色器(pixel shader，也称片元着色器 fragment shader)，它决定屏幕上像素的颜色。
+着色器(Shaders)是运行在设备图形处理器(GPU)上的特殊程序。它们执行各种各样的操作，并且可以变得非常复杂，以实现各种有趣的图形效果。我们的应用程序提供了基础的着色器实现：第一个是顶点着色器(vertex shader)，负责移动/定位几何图形(通常称为变换)；第二个是像素着色器(pixel shader，也称片元着色器 fragment shader)，决定屏幕上像素的颜色。
 
 要了解更多关于着色器和图形编程的入门知识，可以访问 \url{https://learnopengl.com/}。虽然该网站主要针对 OpenGL，但其中许多概念可以应用到任何图形 API 上。
 \end{myNotice}
 
-更新后的 CMakeLists.txt 文件现在包含了两个额外的 ExternalProject\_Add 调用：
+更新后的 CMakeLists.txt 文件现在包含了两个 ExternalProject\_Add 调用：
 
 \begin{cmake}
 ExternalProject_Add(
@@ -37,44 +37,44 @@ ExternalProject_Add(
   CMAKE_CACHE_ARGS -DCMAKE_DEBUG_POSTFIX:STRING=d)
 \end{cmake}
 
-大部分参数都和 SDL2 的 ExternalProject\_Add 命令相同(比如 GIT\_REPOSITORY、GIT\_TAG、GIT\_SHALLOW 等)，只是换成了 bgfx 对应的具体值。我们稍微精简了一下 BINARY\_DIR 的路径，这纯粹是为了避免超过 CMake 在 Windows 上设定的 250 个字符的路径长度限制(通常这并不是什么大问题，但由于本示例在文件结构中的层级已经比较深了，偶尔确实会引发一些麻烦)。
+大部分参数都和 SDL2 的 ExternalProject\_Add 命令相同(比如 GIT\_REPOSITORY、GIT\_TAG、GIT\_SHALLOW 等)，只是换成了 bgfx 对应的具体值。我们稍微精简了一下 BINARY\_DIR 的路径，这纯粹是为了避免超过 CMake 在 Windows 上设定的 250 个字符的路径长度限制。通常这并不是什么大问题，但由于本示例在文件结构中的层级已经比较深了，偶尔会引发一些麻烦。
 
-我们将 bgfx 安装到了和 SDL2 相同的 thirdparty/install 目录下，这意味着我们在 part-4/app 文件夹内的 CMakePresets.json 文件中，不需要再往 CMAKE\_PREFIX\_PATH 里追加额外的文件夹路径了。
+我们将 bgfx 安装到了和 SDL2 相同的 thirdparty/install 目录下，所以在 part-4/app 文件夹内的 CMakePresets.json 文件中，不需要再往 CMAKE\_PREFIX\_PATH 里追加文件夹路径了。
 
-我们传入的一个额外参数是 -DCMAKE\_DEBUG\_POSTFIX:STRING=d，这能确保 Debug 版本的库文件名后面会带上一个字母 d(例如 Release 版的 bgfx 在 Debug 版中会变成 bgfxd)。这样做非常方便，可以让两个版本的库安装在同一个位置而不会互相覆盖(SDL2 默认就是这样做的，但我们需要手动把这个设置传给 bgfx)。这里我们使用 CMAKE\_CACHE\_ARGS 来指定缓存变量。在幕后，这个参数会被转换成一个带有 FORCE 选项的 CMake set 调用，以保证缓存中的任何条目都无法覆盖这个值。
+我们传入的一个额外参数是 -DCMAKE\_DEBUG\_POSTFIX:STRING=d，这能确保 Debug 版本的库文件名后面会带上一个字母 d。例如 Release 版的 bgfx 在 Debug 版中会变成 bgfxd。这样做非常方便，可以让两个版本的库安装在同一个位置而不会互相覆盖\footnote{SDL2 默认就是这样做的，但需要手动把这个设置传给 bgfx}。这里使用 CMAKE\_CACHE\_ARGS 来指定缓存变量。在幕后，这个参数会转换成一个带有 FORCE 选项的 CMake set 调用，以保证缓存中的任何条目都无法覆盖这个值。
 
-接下来的那个调用与前面的 bgfxt 命令非常相似。我们只是在配置 bgfx 库时传入了几个额外的参数，以便将它编译成共享库(并且禁用了所有示例程序和工具的构建)：
+接下来的那个调用与前面的 bgfxt 命令非常相似。只是在配置 bgfx 库时传入了几个参数，以便将它编译成共享库(并且禁用了所有示例程序和工具的构建)：
 
 \begin{shell}
 -DBGFX_LIBRARY_TYPE=SHARED -DBGFX_BUILD_TOOLS=OFF
 -DBGFX_BUILD_EXAMPLES=OFF
 \end{shell}
 
-最后值得一提的是我们对 DEPENDS 的使用。它允许 ExternalProject\_Add 命令定义构建顺序，从而确保 bgfxt 会在 bgfx 之前完成构建。在我们的案例中，这保证了我们会先安装静态库，然后再构建应用程序所用的共享库。
+最后值得一提的是对 DEPENDS 的使用，允许 ExternalProject\_Add 命令定义构建顺序，从而确保 bgfxt 会在 bgfx 之前完成构建。在我们的案例中，这保证了会先安装静态库，然后再构建应用程序所用的共享库。
 
-当你同时构建多个相互依赖的库时，这个功能非常有用。例如，假设我们正在构建优秀的网络库 libcurl (\url{https://curl.se/libcurl})，它自身依赖于用于安全网络通信的加密库 OpenSSL (\url{https://www.openssl.org})。我们必须确保 OpenSSL 被首先构建，因此需要在其 ExternalProject\_Add 命令中添加 DEPENDS OpenSSL。
+当你同时构建多个相互依赖的库时，这个功能非常有用。例如，正在构建优秀的网络库 libcurl (\url{https://curl.se/libcurl})，自身依赖于用于安全网络通信的加密库 OpenSSL (\url{https://www.openssl.org})。所以必须确保 OpenSSL 首先构建，需要在其 ExternalProject\_Add 命令中添加 DEPENDS OpenSSL。
 
 \mySubsubsection{6.6.1}{运行 bgfx 示例}
 
 将 bgfx 作为新的外部依赖项构建完成后，在运行应用程序之前还剩下一个步骤。bgfx 要求我们提供着色器，以便应用程序对几何图形进行变换并为要显示的像素上色。
 
-我们需要在运行应用程序之前编译这些着色器，为此需要执行 compile-shader-.sh/bat 文件。该脚本会在内部调用 shaderc(这是我们在静态编译 bgfx 时生成的工具之一)，并传入特定于平台的参数(Windows 上使用 DirectX 11，macOS 上使用 Metal，Linux 上使用 OpenGL)。编译 ch6/part-4/app/shader 中的着色器源文件后，会生成位于 shader/build 子目录下的二进制文件，我们的主程序将会加载这些文件。没必要去深入理解这些文件的细节 --- 只需把它们看作是我们的应用程序需要识别的资源即可。关于如何处理这些文件以及如何在安装和后续打包应用程序时加载它们，我们会在后面再次探讨。
+我们需要在运行应用程序之前编译这些着色器，为此需要执行 compile-shader-.sh/bat 文件。该脚本会在内部调用 shaderc(这是我们在静态编译 bgfx 时生成的工具)，并传入特定于平台的参数(Windows 上使用 DirectX 11，macOS 上使用 Metal，Linux 上使用 OpenGL)。编译 ch6/part-4/app/shader 中的着色器源文件后，会生成位于 shader/build 子目录下的二进制文件，主程序将会加载这些文件。没必要去深入理解这些文件的细节 --- 只需把它们看作是我们的应用需要识别的资源即可。关于如何处理这些文件以及如何在安装和后续打包应用程序时加载它们，会在后面探讨。
 
-一旦着色器构建完成，我们就可以构建并运行我们的应用程序了。先编译应用程序再编译着色器是没问题的，我们只需要确保在尝试运行应用程序之前把着色器编译好就行。有一点需要注意的是，目前我们需要从源代码文件夹(即 main.c 所在的目录)来启动应用程序，因为编译好的二进制文件是相对于该目录来加载的。这意味着我们要确保从 ch6/part-4/app 目录下启动应用程序，比如下面这个例子：
+当着色器构建完成，就可以构建并运行我们的应用程序了。先编译应用程序再编着色器是没问题的，只需要确保在尝试运行应用之前把着色器编译好就行。有一点需要注意的是，目前需要从源代码文件夹(即 main.c 所在的目录)来启动应用程序，编译好的二进制文件相对于该目录来加载。所以要确保从 ch6/part-4/app 目录下启动应用程序，比如下面这个例子：
 
 \begin{shell}
 ./build/shared-ninja/Debug/minimal-cmake_game-of-life_window
 \end{shell}
 
-如果我们不这样做(例如，把目录切换到前面示例中的 /build/shared-ninja/Debug 文件夹)，那么我们试图加载的着色器文件(fs\_vertcol.bin 和 vs\_vertcol.bin)就会找不到。正如前面提到的，当我们讨论第10章“打包项目以进行共享”中的安装和打包时，会介绍解决这个问题的方法。
+如果不这样做(例如，把目录切换到前面示例中的 /build/shared-ninja/Debug 文件夹)，那么会试图加载的着色器文件(fs\_vertcol.bin 和 vs\_vertcol.bin)就会找不到。正如前面提到的，当讨论第10章中的安装和打包时，会介绍解决这个问题的方法。
 
-在使用 Visual Studio Code、Xcode、Visual Studio 和 CLion 等其他工具时，我们也可以为应用程序设置工作目录。如果要在 Visual Studio Code 中完成这个设置，可以从该文件夹运行 code .，将 ch6/part-4/app 作为一个独立的项目打开。然后打开 launch.json 文件，将 "program" 设置为可执行文件的路径，并将 "cwd" 设置为 "\$\{workspaceFolder\}"(如果需要更详细的设置步骤，可以参阅第11章“辅助工具与后续步骤”)。
+使用 Visual Studio Code、Xcode、Visual Studio 和 CLion 等其他工具时，也可以为应用程序设置工作目录。如果要在 Visual Studio Code 中完成这个设置，可以从该文件夹运行 code .，将 ch6/part-4/app 作为一个独立的项目打开。然后打开 launch.json 文件，将 "program" 设置为可执行文件的路径，并将 "cwd" 设置为 "\$\{workspaceFolder\}"(如果需要更详细的设置步骤，可以参阅第11章)。
 
 从 ch6/part-4/app 目录下运行应用程序，依然会显示“生命游戏”，但这一次它是使用 bgfx 而不是 SDL\_Renderer 来进行绘制的。
 
-\myGraphic{0.8}{content/part2/chapter6/images/2.png}{图 6.2：使用 bgfx 渲染的“生命游戏”窗口化输出}
+\myGraphic{0.4}{content/part2/chapter6/images/2.png}{图 6.2：使用 bgfx 渲染的“生命游戏”窗口化输出}
 
-ch6/part-4/app/main.c 文件相比 part-3 有了相当大的改动(这里再次提醒一下，大家可以在 Visual Studio Code 中使用非常好用的“将活动文件与...进行比较”功能来查看具体的差异)。
+ch6/part-4/app/main.c 文件相比 part-3 有了相当大的改动。
 
 从 CMake 的角度来看，这些改动并不重要；不过对于那些想进一步了解(非常基础的)图形编程的人来说，可能会觉得挺有意思。
 

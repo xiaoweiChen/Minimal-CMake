@@ -1,14 +1,15 @@
-如果你不熟悉“超级构建(super build)”这个词，它其实是一种将外部依赖项和本地构建合并在一个步骤中完成的模式。虽然在幕后，各个部分依然是分开构建的，但从用户的角度来看，所有事情都是一气呵成的。
+如果不熟悉“超级构建”这个词，它其实是一种将外部依赖项和本地构建合并在一个步骤中完成的模式。虽然在幕后，各个部分依然是分开构建的，但从用户的角度来看，所有事情都是一气呵成的。
 
-超级构建非常适合让人快速上手并运行一个项目。它本质上帮你自动化了所有的配置和依赖管理工作。它的另一个实用特点是“可选加入(opt-in)”。如果你想自己动手构建依赖项，并把它们安装到自定义的位置，然后明确告诉应用程序去哪里找这些依赖，这完全是可行的，超级构建并不会妨碍你这么做。
+超级构建非常适合让人快速上手并运行一个项目，本质上帮你自动化了所有的配置和依赖管理工作。它的另一个实用特点是“可选加入
+”。如果想自己动手构建依赖项，并把它们安装到自定义的位置，然后明确告诉应用程序去哪里找这些依赖，这完全是可行的，超级构建并不会妨碍你这么做。
 
-超级构建可以说是兼顾了两全其美。它既提供了一种简单构建项目的统一方式，又可以被轻松禁用，让你能够按照自己的意愿去灵活配置依赖项。
+超级构建可以说是兼顾了两全其美，既提供了一种简单构建项目的统一方式，又可以轻松禁用，能够按照自己的意愿去灵活配置依赖项。
 
 \mySubsubsection{8.3.1}{集成支持超级构建}
 
-我们将通过回顾 ch8/part-2 的内容，一步步了解添加超级构建(super build)支持所需的改动。所有的修改都集中在 app 子文件夹内。
+我们将通过回顾 ch8/part-2 的内容，一步步了解添加超级构建支持所需的改动。所有的修改都集中在 app 子文件夹内。
 
-首先，为了让我们的应用程序更像一个真正的 CMake 项目(即把 CMake 项目的根目录作为顶层)，我们要把 third-party 文件夹移到 app 里面去。现在的目录结构看起来是这样的：
+首先，为了让应用更像一个真正的 CMake 项目(即把 CMake 项目的根目录作为顶层)，要把 third-party 文件夹移到 app 里面去。现在的目录结构看起来是这样的：
 
 \begin{shell}
 .
@@ -26,9 +27,9 @@
 \-- lib
 \end{shell}
 
-这种结构更能代表一个真正的 CMake 项目，而且会让启用或禁用超级构建(super builds)变得更加容易。
+这种结构更能代表一个真正的 CMake 项目，而且会让启用或禁用超级构建变得更加容易。
 
-我们先来看看 ch8/part-2/app/CMakeLists.txt 里的改动。第一处、也是唯一的一处修改就在文件的最开头：
+先来看看 ch8/part-2/app/CMakeLists.txt 里的改动。第一处、也是唯一的一处修改就在文件的最开头：
 
 \begin{cmake}
 option(SUPERBUILD "Perform a superbuild (or not)" OFF)
@@ -38,19 +39,19 @@ if(SUPERBUILD)
 endif()
 \end{cmake}
 
-第一个改动很简单，就是增加了一个新的 CMake 选项，用来启用或禁用超级构建。目前它的默认值是 OFF(关闭)，但很容易修改。当然，我们在本节后面还会介绍一些新的 CMake 预设(presets)，为大家提供几种可能用到的不同配置组合。
+第一个改动很简单，就是增加了一个新的 CMake 选项，用来启用或禁用超级构建。目前它的默认值是 OFF(关闭)，但很容易修改。当然，在本节后面还会介绍一些新的 CMake 预设(presets)，为大家提供几种可能用到的不同配置组合。
 
-接下来是只有当超级构建被启用时才会执行的新功能。这里值得强调的是，我们应用程序的 CMakeLists.txt 文件中的其他所有内容都和以前完全一样。如果我们愿意，只需将 SUPERBUILD 设置为 OFF，就能轻松切换回之前的构建方式。甚至同时使用这两种方式也很简单方便(稍后我们会具体讲到怎么做)。
+接下来是只有当超级构建启用时才会执行的新功能。这里值得强调的是，应用的 CMakeLists.txt 文件中的其他所有内容都和以前完全一样。如果愿意，只需将 SUPERBUILD 设置为 OFF，就能轻松切换回之前的构建方式。甚至同时使用这两种方式也很简单方便。
 
-在超级构建的条件判断内部，我们对 third-party 文件夹调用了 add\_subdirectory(这也是我们把该文件夹移到 app 里面的原因之一，为了让编写 CMakeLists.txt 脚本更方便)。在这种情况下，其实我们也可以使用 include 来代替 add\_subdirectory。不过，这里使用 add\_subdirectory 的好处在于，当 CMake 处理这个文件时，它会基于该文件当前所在的文件夹结构来进行处理。这意味着 \verb|${CMAKE_CURRENT_SOURCE_DIR}| 会指向 path/to/ch8/part-2/app/third-party，而不是 path/to/ch8/part-2/app。
+在超级构建的条件判断内部，对 third-party 文件夹调用了 add\_subdirectory。这种情况下，也可以使用 include 来代替 add\_subdirectory。不过，这里使用 add\_subdirectory 的好处在于，当 CMake 处理这个文件时，会基于该文件当前所在的文件夹结构来进行处理。所以， \verb|${CMAKE_CURRENT_SOURCE_DIR}| 会指向 path/to/ch8/part-2/app/third-party，而非 path/to/ch8/part-2/app。
 
-如果我们改用 include 并显式地引用 CMakeLists.txt 文件(即 include(third-party/CMakeLists.txt))，效果就相当于把那个文件的内容直接复制到 include 调用所在的位置(我们实际上是用文件内容替换了 include 调用语句)。这样做的问题在于，\verb|${CMAKE_CURRENT_SOURCE_DIR}|(它在 ch8/part-2/app/third-party/CMakeLists.txt 中被使用)将会指向 ch8/part-2/app，而不是 ch8/part-2/app/third-party。这就意味着，当作为超级构建的一部分被调用时，我们的 third-party ExternalProject\_Add 命令的行为会与直接从 third-party 文件夹调用时有所不同。在这种情况下，我们用来引用内部库文件的相对路径将无法正确解析，而且第三方依赖的安装文件夹位置也会变成 app，而不是 app/third-party。我们要避免这种情况，所以在这个例子中，add\_subdirectory 是更好的选择。
+如果改用 include 并显式地引用 CMakeLists.txt 文件(即 include(third-party/CMakeLists.txt))，效果就相当于把那个文件的内容直接复制到 include 调用所在的位置(我们实际上是用文件内容替换了 include 调用语句)。这样做的问题在于，\verb|${CMAKE_CURRENT_SOURCE_DIR}|(在 ch8/part-2/app/third-party/CMakeLists.txt 中使用)将会指向 ch8/part-2/app，而非 ch8/part-2/app/third-party。当作为超级构建的一部分调用时， third-party ExternalProject\_Add 命令的行为会与直接从 third-party 文件夹调用时有所不同。这种情况下，用来引用内部库文件的相对路径将无法正确解析，而且第三方依赖的安装文件夹位置也会变成 app，而不是 app/third-party。我们要避免这种情况，所以在这个例子中，add\_subdirectory 是更好的选择。
 
-现在，让我们顺着 CMake 的执行流程，看看在 ch8/part-2/app/third-party 目录下的第三方 CMakeLists.txt 文件中做了哪些改动。比较方便的一点是，如果我们愿意，依然保留了单独构建第三方依赖项的能力。在不使用超级构建的时候，一切都会像以前一样正常工作。
+现在，让我们顺着 CMake 的执行流程，看看在 ch8/part-2/app/third-party 目录下的第三方 CMakeLists.txt 文件中做了哪些改动。比较方便的一点是，如果愿意，依然保留了单独构建第三方依赖项的能力。在不使用超级构建的时候，一切都会像以前一样正常工作。
 
-第一个改动是根据是否使用超级构建，来配置第三方构建产物应该存放的位置。如果我们使用了超级构建，就希望使用一个独立的构建文件夹来存放所有的第三方依赖文件。这样做的原因是为了保持和之前单独构建第三方依赖时一样的隔离性。如果不这么做，第三方的构建产物就会被添加到和我们主应用程序同一个构建文件夹里。这意味着，如果我们想删除应用程序的构建文件夹并重新构建，就必须把所有第三方依赖也重新构建一遍。
+第一个改动是根据是否使用超级构建，来配置第三方构建产物应该存放的位置。如果使用了超级构建，就希望使用一个独立的构建文件夹来存放所有的第三方依赖文件。这样做的原因是为了保持和之前单独构建第三方依赖时一样的隔离性。如果不这么做，第三方的构建产物就会添加到和主应用程序同一个构建文件夹里。如果想删除应用程序的构建文件夹并重新构建，就必须把所有第三方依赖也重新构建一遍。
 
-实现这一点的一种方法是通过下面的检查：
+可以通过下面的方式进行检查：
 
 \begin{cmake}
 if(SUPERBUILD AND NOT PROJECT_IS_TOP_LEVEL)
@@ -60,11 +61,11 @@ else()
 endif()
 \end{cmake}
 
-当使用超级构建时，构建文件会被添加到 third-party/build 目录下(此时 CMAKE\_CURRENT\_SOURCE\_DIR 指向的是当前正在被处理的 CMakeLists.txt 文件所在的文件夹)。
+当使用超级构建时，构建文件会添加到 third-party/build 目录下。此时 CMAKE\_CURRENT\_SOURCE\_DIR 指向的是当前正在处理的 CMakeLists.txt 文件所在的文件夹。
 
-这种做法唯一的小缺点是，我们硬编码了第三方构建文件夹的位置，用户无法对其进行修改(他们仍然可以单独构建第三方库并通过 -B 参数指定 CMAKE\_CURRENT\_BINARY\_DIR，但在作为超级构建的一部分时就不行了)。
+这种做法唯一的小缺点是，硬编码了第三方构建文件夹的位置，用户无法对其进行修改。仍然可以单独构建第三方库并通过 -B 参数指定 CMAKE\_CURRENT\_BINARY\_DIR，但在作为超级构建的一部分时就不行了。
 
-为了让配置更加灵活，我们可以提供一个带有合理默认值的 CMake 缓存变量，这样用户就可以根据需要自行覆盖了：
+为了让配置更加灵活，可以提供一个带有合理默认值的 CMake 缓存变量，这样用户就可以根据需要自行覆盖了：
 
 \begin{cmake}
 set(THIRD_PARTY_BINARY_DIR
@@ -77,11 +78,11 @@ endif()
 set(PREFIX_DIR ${THIRD_PARTY_BINARY_DIR})
 \end{cmake}
 
-在这里，我们引入了 THIRD\_PARTY\_BINARY\_DIR，并将其默认值设为 app/build-thirdparty(我们本可以继续使用 third-party/build，但这样能让我们的 app 和第三方依赖的构建文件夹离得更近，方便清理)。我们还确保通过使用 \verb|if(NOT IS_ABSOLUTE ${THIRD_PARTY_BINARY_DIR})| 来处理用户提供了相对路径的情况。在这种情况下，我们将提供的路径追加到 CMAKE\_SOURCE\_DIR(在我们的例子中，就是 app 文件夹)后面。这个检查也会将 macOS 和 Linux 上以 ~/ 开头的路径视为绝对路径。虽然代码多了几行，但这种灵活性对用户来说非常有用。
+在这里，引入了 THIRD\_PARTY\_BINARY\_DIR，并将其默认值设为 app/build-thirdparty。还确保通过使用 \verb|if(NOT IS_ABSOLUTE ${THIRD_PARTY_BINARY_DIR})| 来处理用户提供了相对路径的情况。在这种情况下，我们将提供的路径追加到 CMAKE\_SOURCE\_DIR(在我们的例子中，就是 app 文件夹)后面。这个检查也会将 macOS 和 Linux 上以 \verb|~/| 开头的路径视为绝对路径。虽然代码多了几行，但这种灵活性对用户来说非常有用。
 
-额外增加的 \verb|AND NOT PROJECT_IS_TOP_LEVEL| 检查是为了防止有人在将第三方依赖作为独立项目单独构建时，意外地将 SUPERBUILD 设置为 ON。如果出现这种情况，SUPERBUILD 将不会产生任何效果。PROJECT\_IS\_TOP\_LEVEL 可以用来检查前面的 project 调用是否来自顶层的 CMakeLists.txt 文件(更多详细信息，请参阅 CMake 官方文档:\url{https://cmake.org/cmake/help/latest/variable/PROJECT_IS_TOP_LEVEL.html})。
+额外增加的 \verb|AND NOT PROJECT_IS_TOP_LEVEL| 检查是为了防止有人在将第三方依赖作为独立项目单独构建时，意外地将 SUPERBUILD 设置为 ON。如果出现这种情况，SUPERBUILD 将不会产生效果。PROJECT\_IS\_TOP\_LEVEL 可以用来检查前面的 project 调用是否来自顶层的 CMakeLists.txt 文件(更多详细信息，请参阅 CMake 官方文档:\url{https://cmake.org/cmake/help/latest/variable/PROJECT_IS_TOP_LEVEL.html})。
 
-通过引入 PREFIX\_DIR 变量，我们稍后可以将其与依赖项名称一起传递给 ExternalProject\_Add 命令中的 PREFIX，以确保构建文件最终出现在 app/build-third-party/<dep> 中，而不是 app/build 里。在正常构建时，CMAKE\_CURRENT\_BINARY\_DIR 将解析为用户在第三方 CMake 配置命令中设置的任何构建文件夹。
+通过引入 PREFIX\_DIR 变量，我们稍后可以将其与依赖项名称一起传递给 ExternalProject\_Add 命令中的 PREFIX，以确保构建文件最终出现在 app/build-third-party/<dep> 中，而不是 app/build 里。正常构建时，CMAKE\_CURRENT\_BINARY\_DIR 将解析为用户在第三方 CMake 配置命令中设置的构建文件夹。
 
 \begin{cmake}
 ExternalProject_Add(
@@ -93,11 +94,11 @@ ExternalProject_Add(
   ...)
 \end{cmake}
 
-ExternalProject\_Add 的 PREFIX 参数用于设置依赖项的根目录。我们使用了新的 PREFIX\_DIR 变量，并配合外部项目的名称。这样可以确保我们正在构建的所有依赖项彼此隔离，从而避免在下载和构建它们时出现任何文件命名冲突的风险。这也让我们能够更方便地重新构建某个特定的依赖项 --- 只需删除其中一个子文件夹，然后再次运行 CMake 配置和构建命令即可。
+ExternalProject\_Add 的 PREFIX 参数用于设置依赖项的根目录，使用了新的 PREFIX\_DIR 变量，并配合外部项目的名称。这样可以确保正在构建的所有依赖项彼此隔离，从而避免在下载和构建它们时出现文件命名冲突的风险。这也让我们能够更方便地重新构建某个特定的依赖项 --- 只需删除其中一个子文件夹，然后再次运行 CMake 配置和构建命令即可。
 
-最后，我们还会更新 BINARY\_DIR，让它指向 PREFIX\_DIR 而不是 CMAKE\_CURRENT\_BINARY\_DIR，以此来适配我们是作为超级构建还是普通构建来执行的情况。
+最后，还会更新 BINARY\_DIR，让它指向 PREFIX\_DIR 而不是 CMAKE\_CURRENT\_BINARY\_DIR，以此来适配是作为超级构建还是普通构建来执行的情况。
 
-每个依赖项都应用了相同的改动；在文件的末尾还有最后一个改动，同样被包裹在一个超级构建的检查条件中。这个改动是又一次调用了 ExternalProject\_Add，只不过这次有点特别：我们将顶层 CMake 项目的源目录传给了它：
+每个依赖项都应用了相同的改动；在文件的末尾还有最后一个改动，同样包裹在一个超级构建的检查条件中。这个改动是又一次调用了 ExternalProject\_Add，只不过这次有点特别：将顶层 CMake 项目的源目录传给了它：
 
 \begin{cmake}
 if(SUPERBUILD AND NOT PROJECT_IS_TOP_LEVEL)
@@ -112,13 +113,13 @@ if(SUPERBUILD AND NOT PROJECT_IS_TOP_LEVEL)
 endif()
 \end{cmake}
 
-我们首先给这个外部项目起的名字和当前正在处理的 CMake 项目名称相同，只是在后面加上了 \_superbuild 后缀以便区分(CMAKE\_PROJECT\_NAME 指向的是顶层的 CMake 项目)。接着，我们利用 DEPENDS 参数确保该项目依赖于所有的第三方依赖项，这样它只有在所有依赖项都准备就绪后才会开始构建。SOURCE\_DIR 是我们设置 ExternalProject\_Add 去查找根目录 CMakeLists.txt 文件的地方(CMAKE\_SOURCE\_DIR 指向当前 CMake 源码树的顶层，通常等同于包含我们根 CMakeLists.txt 文件的文件夹)。我们还通过 CMAKE\_PREFIX\_PATH 让它知道去哪里找到这些第三方依赖项。
+首先给这个外部项目起的名字和当前正在处理的 CMake 项目名称相同，只是在后面加上了 \_superbuild 后缀以便区分(CMAKE\_PROJECT\_NAME 指向的是顶层的 CMake 项目)。接着，利用 DEPENDS 参数确保该项目依赖于所有的第三方依赖项，这样它只有在所有依赖项都准备就绪后才会开始构建。SOURCE\_DIR 是设置 ExternalProject\_Add 去查找根目录 CMakeLists.txt 文件的地方(CMAKE\_SOURCE\_DIR 指向当前 CMake 源码树的顶层，通常等同于包含根 CMakeLists.txt 文件的文件夹)，并通过 CMAKE\_PREFIX\_PATH 让它知道去哪里找到这些第三方依赖项。
 
-接下来，我们传递了 SUPERBUILD 选项，不过这一次，我们是显式地把它设置为 OFF。这种做法的关键在于要意识到：我们正在递归地调用我们的根 CMakeLists.txt 脚本。在第二次执行时，由于 SUPERBUILD 为 OFF，我们会在等待所有依赖项就绪后(这正是 DEPENDS 所保证的)，像往常一样处理该文件。最后，我们需要禁用 INSTALL\_COMMAND 选项，因为我们的应用程序目前没有提供安装目标(我们还没有添加任何安装功能)，所以我们直接将其设为空字符串。
+接下来，我们传递了 SUPERBUILD 选项。不过这一次，显式地把它设置为 OFF。这种做法的关键在于要意识到：正在递归地调用我们的根 CMakeLists.txt 脚本。在第二次执行时，由于 SUPERBUILD 为 OFF，会在等待所有依赖项就绪后(这正是 DEPENDS 所保证的)，像往常一样处理该文件。最后，需要禁用 INSTALL\_COMMAND 选项，因为应用目前没有提供安装目标(还没有添加安装功能)，所以直接将其设为空字符串。
 
-回到 ch8/part-2/app 中的顶层 CMakeLists.txt 文件，在调用了 add\_subdirectory 之后，我们只需返回并结束处理即可(记住，我们已经在前面的 ExternalProject\_Add 命令中，将 SUPERBUILD 设为 OFF 的情况下完整地处理过一遍这个文件了)。
+回到 ch8/part-2/app 中的顶层 CMakeLists.txt 文件，在调用了 add\_subdirectory 之后，只需返回并结束处理即可(记住，已经在前面的 ExternalProject\_Add 命令中，将 SUPERBUILD 设为 OFF 的情况下完整地处理过一遍这个文件了)。
 
-以上就是支持超级构建所需的全部改动。为了让启用超级构建更方便一些，我们还添加了一个名为 multi-ninja-super 的新 CMake 配置预设(configure preset)。它使用了一个名为 super 的新隐藏配置预设，如下所示，其中 SUPERBUILD 被设置为了 ON：
+以上就是支持超级构建所需的全部改动。为了让启用超级构建更方便一些，我们还添加了一个名为 multi-ninja-super 的新 CMake 配置预设。它使用了一个名为 super 的新隐藏配置预设，如下所示，其中 SUPERBUILD 被设置为了 ON：
 
 \begin{json}
 "name": "super",
@@ -128,7 +129,7 @@ endif()
 }
 \end{json}
 
-我们新增的这个预设，随后会同时继承 super 和 multi-ninja：
+新增的这个预设，随后会同时继承 super 和 multi-ninja：
 
 \begin{json}
 "name": "multi-ninja-super",
@@ -142,7 +143,7 @@ cmake --preset multi-ninja-super
 cmake --build build/multi-ninja-super
 \end{shell}
 
-再进一步，我们还可以添加一个使用这个新配置预设的构建预设(build preset)，最后再加上一个将两者结合使用的工作流预设(workflow preset)：
+再进一步，还可以添加一个使用这个新配置预设的构建预设，最后再加上一个将两者结合使用的工作流预设：
 
 \begin{json}
 # build preset
@@ -162,58 +163,60 @@ cmake --build build/multi-ninja-super
 ]
 \end{json}
 
-这样我们就可以通过一条命令完成所有的配置和构建工作了：
+这样就可以通过一条命令完成所有的配置和构建工作了：
 
 \begin{shell}
 cmake --workflow --preset multi-ninja-super
 \end{shell}
 
 \begin{myNotice}{Windows 上的 Ninja 与超级构建}
-Windows 上的 Ninja 与超级构建
-
-如果你在 Windows 上使用超级构建，可能会遇到这种情况：在第一次构建完成后，出现 \verb|ninja: error: failed recompaction: Permission denied|(Ninja 错误：重新压缩失败：权限被拒绝)的报错。这似乎是 Windows 上 Ninja 特有的一个与文件路径相关的问题。再次运行相同的 CMake 命令通常就能解决这个错误。不过，如果问题依然存在，不妨尝试在 Windows 上换用其他的生成器(generator)，比如 Visual Studio。
+如果在 Windows 上使用超级构建，可能会遇到这种情况：在第一次构建完成后，出现 \verb|ninja: error: failed recompaction: Permission denied|的报错。这似乎是 Windows 上 Ninja 特有的一个与文件路径相关的问题。再次运行相同的 CMake 命令通常就能解决这个错误。不过，如果问题依然存在，不妨尝试在 Windows 上换用其他的生成器，比如 Visual Studio。
 \end{myNotice}
 
-最后提醒一下，默认情况下这会以调试模式(Debug)进行构建，而我们可能并不想要这样，所以在我们的构建预设(build preset)里加上 \verb|"configuration": "Release"| 可能是个好主意(完整的示例可以查看 ch8/part-2/app/CMakePresets.json)。
+最后提醒一下，默认情况下这会以调试模式(Debug)进行构建，而我们可能并不想要这样，所以在构建预设里加上 \verb|"configuration": "Release"| 可能是个好主意(完整的示例可以查看 ch8/part-2/app/CMakePresets.json)。
 
-然后，我们就可以像往常一样在项目根目录(ch8/part-2/app)下运行我们的应用程序了，使用以下命令(别忘了先构建着色器/shaders)：
+然后，就可以像往常一样在项目根目录(ch8/part-2/app)下运行我们的应用程序了，使用以下命令(别忘了构建着色器)：
 
 \begin{shell}
 ./compile-shaders-<platform>.sh/bat
 ./build/multi-ninja-super/Release/minimal-cmake_game-of-life_window
 \end{shell}
 
-在本节的前面，我们简要提到了超级构建和普通构建可以无缝共存这一点。例如，我们可以在配置并构建完超级构建之后，再去配置我们现有的 multi-ninja 预设，因为我们知道此时所有的第三方依赖项都已经下载并安装好了(multi-ninja 依然将 CMAKE\_PREFIX\_PATH 设置为 app/third-party/install)。
+本节的前面，简要提到了超级构建和普通构建可以无缝共存这一点。例如，可以在配置并构建完超级构建之后，再去配置现有的 multi-ninja 预设，我们知道此时所有的第三方依赖项都已经下载并安装好了(multi-ninja 依然将 CMAKE\_PREFIX\_PATH 设置为 app/third-party/install)。
 
-这会非常有用，因为如果再次配置 multi-ninja-super 然后构建应用程序，会触发对所有依赖项的检查。这通常速度很快，但如果依赖项很稳定且不经常变动，那么创建一个独立的非超级构建文件夹用于日常开发就能避免这种检查了。你基本上会在 build 目录下拥有两个构建文件夹：
+这会非常有用，如果再次配置 multi-ninja-super 然后构建应用程序，会触发对所有依赖项的检查。这通常速度很快，但如果依赖项很稳定且不经常变动，创建一个独立的非超级构建文件夹用于日常开发就能避免这种检查了。基本上会在 build 目录下拥有两个构建文件夹：
 
 \begin{shell}
 build/multi-ninja-super # super build
 build/multi-ninja # regular build
 \end{shell}
 
-多亏了 CMake 预设以及 binaryDir 属性，我们才得以拥有这两个构建文件夹。binaryDir 让我们可以使用当前的预设名称(\verb|${sourceDir}/build/${presetName}|)来指定路径。第5章中包含了关于该主题的更多信息，可供参考。
+多亏了 CMake 预设以及 binaryDir 属性，才得以拥有这两个构建文件夹。binaryDir 可以使用当前的预设名称(\verb|${sourceDir}/build/${presetName}|)来指定路径。
 
-最后还要提一个容易踩坑的地方：当使用多配置生成器(multi-config generator)时，更改传递给构建命令的配置只会触发应用程序以新配置重新构建，而不会重新构建所有的依赖项。为了确保所有依赖项都被重新构建，必须在运行构建命令(cmake -{}-build )之前先进行配置。
+最后还要提一个容易踩坑的地方：当使用多配置生成器时，更改传递给构建命令的配置只会触发应用程序以新配置重新构建，而不会重新构建所有的依赖项。为了确保所有依赖项都被重新构建，必须在运行构建命令(cmake -{}-build )之前先进行配置。
 
 例如，操作可能如下所示：
 
 \begin{shell}
 # defaults to Debug
 cmake --preset multi-ninja-super
+
 # builds everything as Debug
 cmake --build build/multi-ninja-super
+
 # only builds application in Release
 cmake --build build/multi-ninja-super --config Release
+
 # must rerun configure first
 cmake --preset multi-ninja-super
+
 # now builds everything as Release
 cmake --build build/multi-ninja-super --config Release
 \end{shell}
 
-使用单配置生成器(single config generator)时的表现也是一样的。这只是需要稍微留意一下，因为通常情况下，在使用多配置生成器时更改传递给 CMake 构建命令的 -{}-config 选项，会以新配置重新构建所有内容。(这不幸算是超级构建模式的一个小缺点，但考虑到它带来的诸多好处，这点代价其实相当微不足道。)
+使用单配置生成器时的表现也是一样的。这只是需要稍微留意一下，因为通常情况下，在使用多配置生成器时更改传递给 CMake 构建命令的 -{}-config 选项，会以新配置重新构建所有内容。这不幸算是超级构建模式的一个小缺点，但考虑到它带来的诸多好处，这点代价其实相当微不足道。
 
-关于超级构建，最后需要注意的一点就是清理工作。以前我们只需要删除 build 文件夹就能清除所有的构建产物，但现在因为我们把结构拆分了，所以有两个文件夹需要删除(如果算上 install 安装文件夹的话就是三个)。为了完整起见，如果想要恢复到干净的状态，记得删除以下文件夹(这里列出的是默认路径)：
+关于超级构建，最后需要注意的一点就是清理工作。以前只需要删除 build 文件夹就能清除所有的构建产物，但现在可以把结构拆分了，所以有两个文件夹需要删除(如果算上 install 安装文件夹的话就是三个)。为了完整起见，如果想要恢复到干净的状态，记得删除以下文件夹(这里列出的是默认路径)：
 
 \begin{shell}
 app/build
@@ -221,4 +224,4 @@ app/build-third-party
 app/third-party/install
 \end{shell}
 
-有了超级构建，我们现在只需要运行一条 CMake 命令，就能一步到位地完成项目的下载和构建。相比之前的做法，这已经是一个巨大的进步了，但还有一个遗留问题需要解决：那就是着色器(shader)编译步骤的自动化。在下一节中，我们将来看看如何实现这一点。
+有了超级构建，现在只需要运行一条 CMake 命令，就能一步到位地完成项目的下载和构建。相比之前的做法，这已经是一个巨大的进步了，但还有一个遗留问题需要解决：那就是着色器编译步骤的自动化。下一节中，我们将来看看如何落实这一点。

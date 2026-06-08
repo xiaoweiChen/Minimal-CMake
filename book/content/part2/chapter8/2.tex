@@ -1,14 +1,14 @@
 
-在上一章中，我们基本上是在手动执行 CMake 的构建和安装命令(当然也借助了 CMake 预设的一点帮助)，这样做是为了让我们更熟悉 CMake，并在一个稍微底层的抽象级别上工作，从而真正理解 CMake 在幕后究竟做了什么。现在我们对这些概念已经比较得心应手了，是时候摆脱那种枯燥的流程了 --- 不用再一个个钻进每个库的文件夹里，去重复敲那些熟悉的 CMake 命令啦：
+上一章中，基本上是在手动执行 CMake 的构建和安装命令(当然也借助了 CMake 预设的一点帮助)，这样做是为了让我们更熟悉 CMake，并在一个稍微底层的抽象级别上工作，从而真正理解 CMake 在幕后究竟做了什么。现在对这些概念已经比较得心应手了，是时候摆脱那种枯燥的流程了 --- 不用再一个个钻进每个库的文件夹里，去重复敲那些熟悉的 CMake 命令啦：
 
 \begin{shell}
 cmake --preset <preset-name>
 cmake --build <build-folder> --target install
 \end{shell}
 
-我们可以开始更新项目，以充分利用 CMake 提供的更实用的功能了。首先，我们要更新现有的 third-party/CMakeLists.txt 文件，不仅引入 SDL 2 和 bgfx，还要把我们自己创建并依赖的那些库也加进来。这样一来，我们就不再需要手动安装它们，只需要运行一对 CMake 命令(配置 + 构建/安装)，就能一键获取 Game of Life 应用程序所需的所有依赖项。
+我们可以开始更新项目，以充分利用 CMake 提供的更实用的功能了。首先，要更新现有的 third-party/CMakeLists.txt 文件，不仅引入 SDL 2 和 bgfx，还要把自己创建并依赖的那些库也加进来。这样一来，就不再需要手动安装它们，只需要运行一对 CMake 命令(配置 + 构建/安装)，就能一键获取应用所需的所有依赖项。
 
-我们先来看看 ch8/part-1/third-party/CMakeLists.txt 这个文件。它的内容大体上和之前一样，只不过在现有的 ExternalProject\_Add 命令下面，我们新增了对 ch8/part-1/lib 目录下我们自己库的引用。
+先来看看 ch8/part-1/third-party/CMakeLists.txt 这个文件。内容大体上和之前一样，只不过在现有的 ExternalProject\_Add 命令下面，我们新增了对 ch8/part-1/lib 目录下对自己库的引用。
 
 下面是 mc-array 库的一个示例：
 
@@ -22,13 +22,13 @@ ExternalProject_Add(
   CMAKE_CACHE_ARGS -DCMAKE_DEBUG_POSTFIX:STRING=d)
 \end{cmake}
 
-这个命令看起来应该和我们在第6章中讲过的内容非常相似。唯一真正的区别在于对 SOURCE\_DIR 的引用。考虑到本书代码仓库的目录结构稍微有点“不走寻常路”，我们可以直接引用源代码文件夹，因为库的源代码就存放在同一个仓库里：
+这个命令看起来应该和我们在第6章中讲过的内容非常相似。唯一真正的区别在于对 SOURCE\_DIR 的引用。考虑到本书代码仓库的目录结构稍微有点“不走寻常路”，可以直接引用源代码文件夹，因为库的源代码就存放在同一个仓库里：
 
 \begin{cmake}
 SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../lib/array
 \end{cmake}
 
-通常情况下，我们会使用 URL 或者 GIT\_REPOSITORY 链接来引用一个外部库。不过，如果出于某种原因，我们确实想引用项目 Git 历史中某个特定时刻的旧版本库，就可以采用下面这种方法：
+通常情况下，我们会使用 URL 或者 GIT\_REPOSITORY 链接来引用一个外部库。如果出于某种原因，确实想引用项目 Git 历史中某个特定时刻的旧版本库，就可以采用下面这种方法：
 
 \begin{cmake}
 ExternalProject_Add(
@@ -39,9 +39,9 @@ ExternalProject_Add(
   ...
 \end{cmake}
 
-在第3章，我们在使用 FetchContent 时也做过类似的事情。上面的命令会把整个仓库克隆到我们 third-party CMakeLists.txt 文件的构建文件夹里，然后把 ch8/part-1/lib/array 目录当作该仓库的根目录(至少从 ExternalProject\_Add 的角度来看是这样的)。虽然这种情况不常遇到，但如果一个仓库里包含了不止一个 CMake 项目，这个方法就会非常有用。
+第3章使用 FetchContent 时也做过类似的事情。上面的命令会把整个仓库克隆到我们 third-party CMakeLists.txt 文件的构建文件夹里，然后把 ch8/part-1/lib/array 目录当作该仓库的根目录(至少从 ExternalProject\_Add 的角度来看是这样的)。虽然这种情况不常遇到，但如果一个仓库里包含了不止一个 CMake 项目，这个方法就会非常有用。
 
-既然我们正在修改 third-party/CMakeLists.txt，顺便也对处理 bgfx 依赖的方式做一个小小的改进。当初在第6章(见 ch6/part-4)首次引入 bgfx 时，我们不得不把同一个仓库克隆两次：一次是为了获取库的静态版本(用来构建工具)，另一次是为了获取我们的应用程序所链接的动态版本。好消息是，有一个很方便的小技巧可以让我们只下载一次这个库。下面是修改后的代码摘录，其中高亮显示了具体的差异部分：
+既然正在修改 third-party/CMakeLists.txt，顺便也对处理 bgfx 依赖的方式做一个小小的改进。当初在第6章(见 ch6/part-4)首次引入 bgfx 时，就需要把同一个仓库克隆两次：一次是为了获取库的静态版本(用来构建工具)，另一次是为了获取应用所链接的动态版本。好消息是，有一个很方便的小技巧可以让我们只下载一次这个库。下面是修改后的代码摘录，其中高亮显示了具体的差异部分：
 
 \begin{cmake}
 ExternalProject_Add(
@@ -50,6 +50,7 @@ ExternalProject_Add(
   GIT_TAG v1.127.8710-464
   ...
 ExternalProject_Get_Property(bgfxt SOURCE_DIR)
+
 ExternalProject_Add(
   bgfx
   URL "file://${SOURCE_DIR}"
@@ -57,34 +58,34 @@ ExternalProject_Add(
   ...
 \end{cmake}
 
-第一个 ExternalProject\_Add 调用和之前一样；我们告诉它要下载的仓库地址以及具体的 GIT\_TAG。不过，在第二个版本中，我们没有重复写那些代码行，而是先调用了 ExternalProject\_Get\_Property，并传入了 bgfxt 目标以及 SOURCE\_DIR 属性。一旦 bgfxt 的源代码下载完成，SOURCE\_DIR 就会被填充为该源码的实际位置；而在第二条命令中，我们将 bgfx 目标指向这个已经获取到的源码位置。因为两者的代码是完全一样的，只是构建方式不同，这样做就能省下不少时间和网络带宽，不用再重新下载一遍相同的文件了。
+第一个 ExternalProject\_Add 调用和之前一样；我们告诉它要下载的仓库地址以及具体的 GIT\_TAG。不过，在第二个版本中，没有重复写那些代码行，而是先调用了 ExternalProject\_Get\_Property，并传入了 bgfxt 目标以及 SOURCE\_DIR 属性。当 bgfxt 的源代码下载完成，SOURCE\_DIR 就会填充为该源码的实际位置；而在第二条命令中，将 bgfx 目标指向这个已经获取到的源码位置。因为两者的代码是完全一样的，只是构建方式不同，这样做就能省下不少时间和网络带宽，不用再重新下载一遍相同的文件了。
 
-你可能注意到了，我们这里用的是 \verb|URL "file://{SOURCE_DIR}"|，而不是 \verb|SOURCE_DIR ${SOURCE_DIR}|。这是因为如果我们直接尝试使用 SOURCE\_DIR，ExternalProject\_Add 命令会在配置(configure)阶段就报错失败，因为它期望在配置时 SOURCE\_DIR 目录就已经存在了。但我们的依赖项并不是这种情况(bgfxt 的源码只有在构建 build 阶段才会被下载并准备好)。因此，我们可以使用带有本地文件路径(即 file://)的 URL 选项，这样一来，文件路径就会推迟到构建(build)阶段再去解析定位。
+我们这里用的是 \verb|URL "file://{SOURCE_DIR}"|，而不是 \verb|SOURCE_DIR ${SOURCE_DIR}|。因为如果直接尝试使用 SOURCE\_DIR，ExternalProject\_Add 命令会在配置(configure)阶段就报错失败，因为在配置时 SOURCE\_DIR 目录就已经存在了。但依赖项并不是这种情况(bgfxt 的源码只有在构建 build 阶段才会下载并准备好)。因此，可以使用带有本地文件路径(即 file://)的 URL 选项，这样一来，文件路径就会推迟到构建阶段再去解析定位。
 
-随着这三个引用了我们自定义库的新 ExternalProject\_Add 调用的加入，现在构建项目时，我们只需要进入两个目录，而不像之前那样需要跑五个目录了。我们可以直接导航到 ch8/part-1/third-party 目录下，然后运行以下的 CMake 命令：
+随着这三个引用了自定义库的新 ExternalProject\_Add 调用的加入，现在构建项目时，只需要进入两个目录，而不像之前那样需要跑五个目录了。可以直接导航到 ch8/part-1/third-party 目录下，然后运行以下的 CMake 命令：
 
 \begin{shell}
 cmake -B build -G "Ninja Multi-Config"
 cmake --build build --config Release
 \end{shell}
 
-这样就能一次性把所有依赖项都下载、构建并安装好了。接下来，我们只需要进入 ch8/part-1/app 目录，然后运行以下命令：
+这样就能一次性把所有依赖项都下载、构建并安装好了。接下来，只需要进入 ch8/part-1/app 目录，然后运行以下命令：
 
 \begin{shell}
 cmake --preset multi-ninja
 cmake --build build/multi-ninja --config Release
 \end{shell}
 
-这样就能构建并链接我们的应用程序了。我们还顺手整理了一下 CMakePresets.json 文件，现在 CMAKE\_PREFIX\_PATH 只需要指向 \verb|${sourceDir}/../third-party/install| 这一个地方就行了，而不像上一章那样，需要为每一个内部依赖项分别指定一大堆安装文件夹。
+这样就能构建并链接我们的应用程序了。还顺手整理了一下 CMakePresets.json 文件，现在 CMAKE\_PREFIX\_PATH 只需要指向 \verb|${sourceDir}/../third-party/install| 这一个地方就行了，而不像上一章那样，需要为每一个内部依赖项分别指定一大堆安装文件夹。
 
-最后，要运行这个程序的话，我们需要先编译着色器(shaders)，然后从应用程序的根目录(ch8/part-1/app)启动它：
+最后，要运行这个程序的话，需要先编译着色器(shaders)，然后从应用程序的根目录(ch8/part-1/app)启动：
 
 \begin{shell}
 ./compile-shader-<platform>.sh/bat
 ./build/multi-ninja/Release/minimal-cmake_game-of-life_window
 \end{shell}
 
-和之前相比，这已经是一个巨大的进步了，但我们还可以做得更好。目前的主要问题是，整个构建过程依然被拆分成了两个阶段(依赖项构建和应用程序构建)，而且我们还得面对那个恼人的问题 --- 总得记着去手动编译着色器(shaders)(这一步非常容易忘记)。我们的终极目标，是真正实现“一条命令搞定一切”的完美境界。接下来，让我们先从解决第一个问题开始，看看如何将构建步骤从两步缩减为一步。
+和之前相比，这已经是一个巨大的进步了，但还可以做得更好。目前的主要问题是，整个构建过程依然被拆分成了两个阶段(依赖项构建和应用程序构建)，而且还得面对那个恼人的问题 --- 总得记着去手动编译着色器。我们的终极目标，是真正实现“一条命令搞定一切”。接下来，先从解决第一个问题开始，看看如何将构建步骤从两步缩减为一步。
 
 
 
